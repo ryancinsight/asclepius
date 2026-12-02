@@ -291,8 +291,8 @@ dependencies = [
 
 [[package]]
 name = "coeus-autograd"
-version = "0.15.0"
-source = "git+https://github.com/ryancinsight/Coeus.git#4fb6400f584610180c4b914feed3f7aaf1239f8a"
+version = "0.16.0"
+source = "git+https://github.com/ryancinsight/Coeus.git#941f58a793ab49c2d8f905ae939aef3c9cfff482"
 dependencies = [
  "apollo-fft",
  "coeus-core",
@@ -307,8 +307,8 @@ dependencies = [
 
 [[package]]
 name = "coeus-core"
-version = "0.15.0"
-source = "git+https://github.com/ryancinsight/Coeus.git#4fb6400f584610180c4b914feed3f7aaf1239f8a"
+version = "0.16.0"
+source = "git+https://github.com/ryancinsight/Coeus.git#941f58a793ab49c2d8f905ae939aef3c9cfff482"
 dependencies = [
  "eunomia",
  "hermes-simd 0.10.0 (git+https://github.com/ryancinsight/hermes.git)",
@@ -321,8 +321,8 @@ dependencies = [
 
 [[package]]
 name = "coeus-cpu"
-version = "0.15.0"
-source = "git+https://github.com/ryancinsight/Coeus.git#4fb6400f584610180c4b914feed3f7aaf1239f8a"
+version = "0.16.0"
+source = "git+https://github.com/ryancinsight/Coeus.git#941f58a793ab49c2d8f905ae939aef3c9cfff482"
 dependencies = [
  "coeus-core",
  "leto",
@@ -331,8 +331,8 @@ dependencies = [
 
 [[package]]
 name = "coeus-ops"
-version = "0.15.0"
-source = "git+https://github.com/ryancinsight/Coeus.git#4fb6400f584610180c4b914feed3f7aaf1239f8a"
+version = "0.16.0"
+source = "git+https://github.com/ryancinsight/Coeus.git#941f58a793ab49c2d8f905ae939aef3c9cfff482"
 dependencies = [
  "coeus-core",
  "coeus-cpu",
@@ -347,8 +347,8 @@ dependencies = [
 
 [[package]]
 name = "coeus-sparse"
-version = "0.15.0"
-source = "git+https://github.com/ryancinsight/Coeus.git#4fb6400f584610180c4b914feed3f7aaf1239f8a"
+version = "0.16.0"
+source = "git+https://github.com/ryancinsight/Coeus.git#941f58a793ab49c2d8f905ae939aef3c9cfff482"
 dependencies = [
  "coeus-core",
  "coeus-tensor",
@@ -358,8 +358,8 @@ dependencies = [
 
 [[package]]
 name = "coeus-tensor"
-version = "0.15.0"
-source = "git+https://github.com/ryancinsight/Coeus.git#4fb6400f584610180c4b914feed3f7aaf1239f8a"
+version = "0.16.0"
+source = "git+https://github.com/ryancinsight/Coeus.git#941f58a793ab49c2d8f905ae939aef3c9cfff482"
 dependencies = [
  "coeus-core",
  "coeus-cpu",
