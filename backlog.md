@@ -1,5 +1,8 @@
 # Asclepius backlog
 
+[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
+
+
 <a id="asclepius-stable-qualification"></a>
 ## ASCLEPIUS-STABLE-QUALIFICATION — asclepius stable-release qualification [patch] — todo
 - priority: verification; milestone: M-law-oracles; basis: `49794f842d79`.
