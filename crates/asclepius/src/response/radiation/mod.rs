@@ -10,6 +10,8 @@ mod logistic_control;
 mod normal_complication;
 mod validation;
 
-pub use equivalent_uniform_dose::GeneralizedEquivalentUniformDose;
+pub use equivalent_uniform_dose::{
+    DoseMath, EquivalentDoseEvaluation, GeneralizedEquivalentUniformDose, ScalarDoseMath,
+};
 pub use logistic_control::LogisticControlProbability;
 pub use normal_complication::LymanComplicationProbability;

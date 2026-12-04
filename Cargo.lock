@@ -129,6 +129,9 @@ dependencies = [
  "coeus-core",
  "coeus-ops",
  "coeus-tensor",
+ "mnemosyne-memory 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

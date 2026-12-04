@@ -125,15 +125,17 @@ kernel. Each step validates its temperature and checks the accumulated value
 before writing a prefix. The single-step methods use the same increment
 formulas for spatial solvers.
 
-`asclepius-coeus` depends outward on Coeus while core remains independent. Its
-gEUD operation is monomorphized over the Coeus backend `B`, validates borrowed
-CPU-addressable dose storage without copying it, uses a detached normalization
-scale to reduce overflow, and preserves the exact analytical gradient because
-the normalized power mean is independent of every positive scale choice. Its
-scalar is `f64` rather than a generic `T`: the operation takes `Var<f64, B>`
-and `VolumeEffect<f64>` under a `B: BackendOps<f64>` bound. The adapter varies
-over the backend dimension only, so a scalar-generic gEUD would require the
-Coeus backend bounds to be generic over the scalar first.
+`GeneralizedEquivalentUniformDose` evaluates borrowed typed samples or
+lazily projected slices in native precision. The latter returns the dose
+and constant-size normalization state for analytical sensitivities. The
+`DoseMath` strategy lets CPU consumers use platform scalar math while
+the core supports `no_std`.
+
+`asclepius-coeus` uses the shared law over borrowed, contiguous,
+CPU-addressable dose storage. A single Coeus tape node retains the input
+and accumulates the analytical gradient into the existing buffer. The
+adapter is monomorphized over `B: BackendOps<f64>` and supports the
+Sequential and Moirai CPU backends.
 
 ## Mathematical specification
 

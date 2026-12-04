@@ -3,10 +3,18 @@ use eunomia::{NumericElement, RealField};
 
 use crate::{
     BiologicalResponse,
-    value::{ResponseError, ValueKind, VolumeEffect},
+    value::{InvalidValue, ResponseError, ValueConstraint, ValueKind, VolumeEffect},
 };
 
 use super::validation;
+
+mod arithmetic;
+mod evaluation;
+mod normalization;
+
+pub use arithmetic::{DoseMath, ScalarDoseMath};
+pub use evaluation::EquivalentDoseEvaluation;
+use evaluation::Normalization;
 
 /// Generalized equivalent uniform dose (gEUD) power-mean law.
 ///
@@ -44,73 +52,119 @@ impl<T: RealField> GeneralizedEquivalentUniformDose<T> {
         self.volume_effect
     }
 
-    fn evaluate_sample(
+    /// Evaluate a slice whose elements map to typed dose samples.
+    ///
+    /// The projection must produce the same dose on each read of an element.
+    /// The implementation revisits the slice for normalization and keeps
+    /// constant-size state without allocating or copying the observation.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed failure for an empty observation, invalid dose, or
+    /// indeterminate numerical result.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use aequitas::systems::si::{quantities::AbsorbedDose, units::Gray};
+    /// use asclepius::{VolumeEffect, response::radiation::{
+    ///     GeneralizedEquivalentUniformDose, ScalarDoseMath,
+    /// }};
+    ///
+    /// let doses = [3.0_f64, 4.0];
+    /// let law = GeneralizedEquivalentUniformDose::new(
+    ///     VolumeEffect::new(1.0).expect("nonzero exponent"),
+    /// );
+    /// let evaluation = law.evaluate_mapped(
+    ///     &doses,
+    ///     |&value| AbsorbedDose::from_unit::<Gray>(value),
+    ///     ScalarDoseMath,
+    /// ).expect("nonnegative doses");
+    /// assert_eq!(evaluation.dose().into_base(), 3.5);
+    /// assert_eq!(evaluation.partial(AbsorbedDose::from_unit::<Gray>(4.0)), 0.5);
+    /// ```
+    #[inline]
+    pub fn evaluate_mapped<D, M: DoseMath<T>>(
         &self,
-        doses: &[AbsorbedDose<T>],
-    ) -> Result<AbsorbedDose<T>, ResponseError<T>> {
-        if doses.is_empty() {
+        samples: &[D],
+        dose: impl Fn(&D) -> AbsorbedDose<T>,
+        _math: M,
+    ) -> Result<EquivalentDoseEvaluation<T, M>, ResponseError<T>> {
+        if samples.is_empty() {
             return Err(ResponseError::EmptyObservation);
         }
 
-        let count = u32::try_from(doses.len()).map_err(|_| ResponseError::ObservationTooLong {
-            length: doses.len(),
-            maximum: u32::MAX,
-        })?;
         let zero = <T as NumericElement>::ZERO;
         let exponent = self.volume_effect.get();
+        let negative = exponent.is_sign_negative();
+        let mut minimum = T::max_value();
+        let mut maximum = zero;
+        let count_zeros = negative || exponent.abs() < <T as NumericElement>::ONE;
+        let mut zero_count = 0;
+        for (index, sample) in samples.iter().enumerate() {
+            let value = validation::non_negative_dose(dose(sample))
+                .map_err(|source| ResponseError::InvalidObservation { index, source })?;
+            if count_zeros && value == zero {
+                if negative {
+                    return Err(ResponseError::InvalidObservation {
+                        index,
+                        source: InvalidValue::new(
+                            ValueKind::AbsorbedDose,
+                            value,
+                            ValueConstraint::FinitePositive,
+                        ),
+                    });
+                }
+                zero_count += 1;
+            }
+            minimum = minimum.min_scalar(value);
+            maximum = maximum.max_scalar(value);
+        }
 
-        let first = validation::non_negative_dose(doses[0])
-            .map_err(|source| ResponseError::InvalidObservation { index: 0, source })?;
-        if exponent < zero && first <= zero {
-            return Err(ResponseError::InvalidObservation {
-                index: 0,
-                source: crate::value::InvalidValue::new(
-                    ValueKind::AbsorbedDose,
-                    first,
-                    crate::value::ValueConstraint::FinitePositive,
-                ),
+        let count = samples.len();
+        if maximum == zero {
+            return Ok(EquivalentDoseEvaluation::new(
+                zero,
+                zero,
+                exponent,
+                count,
+                Normalization {
+                    log_mean: zero,
+                    shift: zero,
+                },
+            ));
+        }
+        let scale = if negative { minimum } else { maximum };
+        let (value, state) = if minimum == maximum {
+            (
+                maximum,
+                Normalization {
+                    log_mean: zero,
+                    shift: zero,
+                },
+            )
+        } else {
+            normalization::normalize::<T, D, M>(
+                samples,
+                |sample| dose(sample).into_base(),
+                exponent,
+                scale,
+                count - zero_count,
+            )
+        };
+        if value.is_nan() {
+            return Err(ResponseError::NonFiniteResult {
+                kind: ValueKind::AbsorbedDose,
+                value,
             });
         }
 
-        let mut scale = first;
-        for (index, &dose) in doses.iter().enumerate().skip(1) {
-            let value = validation::non_negative_dose(dose)
-                .map_err(|source| ResponseError::InvalidObservation { index, source })?;
-            if exponent < zero && value <= zero {
-                return Err(ResponseError::InvalidObservation {
-                    index,
-                    source: crate::value::InvalidValue::new(
-                        ValueKind::AbsorbedDose,
-                        value,
-                        crate::value::ValueConstraint::FinitePositive,
-                    ),
-                });
-            }
-            scale = if exponent > zero {
-                scale.max_scalar(value)
-            } else {
-                scale.min_scalar(value)
-            };
-        }
-
-        if scale == zero {
-            return Ok(AbsorbedDose::from_base(zero));
-        }
-
-        let sum = doses.iter().fold(zero, |accumulator, dose| {
-            let normalized = *dose.as_base() / scale;
-            accumulator + normalized.powf(exponent)
-        });
-        let inverse_count = T::from_f64(f64::from(count)).recip();
-        let result = scale * (sum * inverse_count).powf(exponent.recip());
-        if result.is_finite() {
-            Ok(AbsorbedDose::from_base(result))
-        } else {
-            Err(ResponseError::NonFiniteResult {
-                kind: ValueKind::AbsorbedDose,
-                value: result,
-            })
-        }
+        // The generalized mean lies in this closed interval. Restrict
+        // outward rounding, including overflow next to a finite maximum.
+        let value = value.max_scalar(minimum).min_scalar(maximum);
+        Ok(EquivalentDoseEvaluation::new(
+            value, scale, exponent, count, state,
+        ))
     }
 }
 
@@ -131,6 +185,11 @@ impl<T: RealField> BiologicalResponse<T> for GeneralizedEquivalentUniformDose<T>
     where
         T: 'a,
     {
-        self.evaluate_sample(observation)
+        u32::try_from(observation.len()).map_err(|_| ResponseError::ObservationTooLong {
+            length: observation.len(),
+            maximum: u32::MAX,
+        })?;
+        self.evaluate_mapped(observation, |&sample| sample, ScalarDoseMath)
+            .map(|evaluation| evaluation.dose())
     }
 }

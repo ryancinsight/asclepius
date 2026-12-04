@@ -5,23 +5,11 @@
 <a id="asclepius-stable-qualification"></a>
 ## ASCLEPIUS-STABLE-QUALIFICATION — Stabilize both published crates [major] — todo
 
-- priority: verification; milestone: M-1.0; basis: [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c).
+- priority: verification; milestone: M-1.0; basis: [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/cac42d485adaa9ebe0ff3f6fa3302325b1b035b2).
 - Qualify the `no_std + alloc` response-law core and the Coeus gEUD adapter as a single versioned workspace. Both crates are published at 0.5.0. The source workspace still declares 0.5.0 and has moved the adapter's public Coeus types from 0.14 to 0.16.
 - Release sequence — 0.6.0 → 1.0.0-alpha.1 → 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0. [Milestone dependencies](backlog/milestones.md) · [Execution checklist](checklist.md#stable-release-checklist) · [Release scope](docs/adr/0002-release-scope-1-0.md) · [Evidence](gap_audit.md#incremental-release-baseline).
 
 ## 0.6.0 — Numerical correctness and provider compatibility
-
-<a id="asc-num-025"></a>
-## ASC-NUM-025 — Stabilize gEUD close to zero exponent [patch] — todo
-
-- priority: correctness; milestone: M-law-oracles; owner: law core and adapter.
-- Reproduce the confirmed cancellation in each crate. Establish one power-mean contract and use a numerically stable formulation in native precision. Verify positive and negative finite exponents, near-zero and adjacent representable exponents, equal and unequal doses, permitted zero doses, and large dose ratios. Verify tape value and derivative on the differentiable domain. Require an independent reference and an error bound tied to precision and conditioning. Keep the existing nonzero-exponent contract and record any necessary observable contract change for review.
-
-<a id="asc-ver-018"></a>
-## ASC-VER-018 — Qualify the Coeus gradient contract at its boundaries [patch] — todo
-
-- priority: verification; milestone: M-law-oracles; owner: adapter; needs: ASC-NUM-025.
-- Retain the merged positive nonuniform gradient checks for Sequential and Moirai. Reconcile the derivative derivation and finite-difference error budget with the measured step and value error. Cover uniform and nonuniform values, both exponent signs, typed input errors, and the zero-dose derivative domain. If the error contract must change, classify it and obtain ADR sign-off before opening the implementation item.
 
 <a id="asc-rel-009"></a>
 ## ASC-REL-009 — Restore a registry-buildable 0.6.0 cohort [major] — blocked
@@ -128,6 +116,9 @@
 
 | ID | Class | Evidence |
 | --- | --- | --- |
+| <a id="asc-num-025"></a> ASC-NUM-025 | [patch] | Stable native-precision gEUD preserves near-zero exponent displacements, wide ratios and adjacent-dose weights. [Evidence](gap_audit.md#geud-execution) |
+| <a id="asc-ver-018"></a> ASC-VER-018 | [patch] | Sequential and Moirai gradients pass independent reference checks for positive and negative powers, exponent and dose boundaries, and downstream tape chaining. |
+| <a id="asc-perf-031"></a> ASC-PERF-031 | [minor] | The typed mapped evaluation and arithmetic strategy share one kernel. The Coeus node retains constant-size law state and accumulates into its input gradient buffer. [Evidence](gap_audit.md#geud-execution) |
 | ASC-NUM-026 | [patch] | Arrhenius kill probability preserves small and subnormal values in native precision. |
 | ASC-PERF-030 | [patch] | Both thermal laws share one monomorphized history loop with one finiteness check per prefix. Differential, allocation and throughput evidence is in the [thermal audit](gap_audit.md#thermal-execution). |
 | ASC-REL-008 | [patch] | Core 0.4.0 and adapter 0.4.0 published and independently consumed. [Core](https://crates.io/crates/asclepius/0.4.0) · [Adapter](https://crates.io/crates/asclepius-coeus/0.4.0) |

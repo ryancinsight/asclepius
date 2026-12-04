@@ -2,7 +2,7 @@
 
 **Active sprint target — 0.6.0 for `asclepius` and `asclepius-coeus`**
 
-Execution basis [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c). Published baseline 0.5.0 for both crates. The version-bearing release waits for the upstream registry graph, completed acceptance and release authority. [Backlog](backlog.md#asclepius-stable-qualification) · [Audit](gap_audit.md#incremental-release-baseline)
+Execution basis [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/cac42d485adaa9ebe0ff3f6fa3302325b1b035b2). Published baseline 0.5.0 for both crates. The version-bearing release waits for the upstream registry graph, completed acceptance and release authority. [Backlog](backlog.md#asclepius-stable-qualification) · [Audit](gap_audit.md#incremental-release-baseline)
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
@@ -11,10 +11,11 @@ Execution basis [reviewed default commit](https://github.com/ryancinsight/asclep
 ### 0.6.0 — Execution
 
 - [x] [patch] Record exact default revision, published package identities, provider sources, hosted checks, and observed correctness failures. [Audit](gap_audit.md#incremental-release-baseline)
-- [ ] [patch] ASC-NUM-025 — Turn the `[1, 4]` and `a = ±2⁻⁶⁰` probe into red tests in the core and both supported adapter backends. Specify the native-precision error model across the supported domain and pass the corrected value, general positive-dose, uniform-dose, zero-dose and high-dynamic-range cases.
+- [x] [patch] ASC-NUM-025 — Both scalar precisions and both Coeus backends pass near-zero and adjacent-exponent regressions. Cover finite extremes, allowed zeros, and normalized power weights.
 - [x] [patch] ASC-NUM-026 — The Arrhenius probability regression passes in binary32 and binary64, preserving small normal and adjacent subnormal values. The independent-insult regressions pass.
 - [x] [patch] ASC-PERF-030 — The shared thermal kernel preserves ordered prefixes, typed failures and zero heap allocations. The release-mode benchmark compares the production baseline and candidate through the public entry points. [Thermal evidence](gap_audit.md#thermal-execution)
-- [ ] [patch] ASC-VER-018 — Establish the analytic derivative and verify it through both real backends. For positive doses, use `∂M/∂Dᵢ = (Dᵢ/M)^(a−1)/N` and compare an independently evaluated directional difference with truncation and roundoff bounds. Assert `1/N` on positive uniform inputs and check the near-zero limit `M₀/(N Dᵢ)` for positive doses. Specify and test typed failures and zero-dose differentiability boundaries.
+- [x] [patch] ASC-VER-018 — Use the normalized analytical adjoint and independent finite differences with explicit Taylor and roundoff bounds. Check adjacent powers, indexed input failures, zero-dose derivatives, gradient chaining and no-grad mode.
+- [x] [minor] ASC-PERF-031 — Share the native-precision mapped evaluation and one Coeus node. Measure throughput and allocation against the reviewed baseline. [Evidence](gap_audit.md#geud-execution)
 - [ ] [major] ASC-REL-009 — Record compatible, non-yanked Coeus 0.16 registry receipts. Verify Cargo source identity across a direct Coeus caller and the packaged adapter. Record ADR sign-off for the public dependency migration and explicit compatibility classification for each crate.
 - [ ] [patch] ASC-DOC-024 — Reconcile historical changelog entries to package evidence, update release documentation and prepare the 0.6.0 migration entry.
 - [ ] [major] ASC-REL-009 — On the reviewed candidate, run the [common gates](#common-promotion-gates) and verify exact core and adapter archives in release order. Qualify the adapter before publication with the actual core archive supplied through the release tooling's staging registry or equivalent isolated package source. After authorized core publication, prove the adapter resolves that published core before publishing it. Run fresh registry consumers once both are indexed.

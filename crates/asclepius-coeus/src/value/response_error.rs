@@ -43,6 +43,8 @@ pub enum AutodiffResponseError<E = coeus_core::BackendError> {
         /// Required domain constraint.
         constraint: DoseConstraint,
     },
+    /// The shared dose law could not produce a meaningful result.
+    Evaluation(asclepius::ResponseError<f64>),
     /// The Coeus backend failed while building the response graph.
     Backend(E),
 }
@@ -65,6 +67,7 @@ impl<E: fmt::Display> fmt::Display for AutodiffResponseError<E> {
                 formatter,
                 "dose at logical index {index} is {value} but must be {constraint}"
             ),
+            Self::Evaluation(error) => write!(formatter, "gEUD evaluation failed: {error}"),
             Self::Backend(error) => write!(formatter, "coeus backend failure: {error}"),
         }
     }
@@ -73,6 +76,7 @@ impl<E: fmt::Display> fmt::Display for AutodiffResponseError<E> {
 impl<E: core::error::Error + 'static> core::error::Error for AutodiffResponseError<E> {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
+            Self::Evaluation(error) => Some(error),
             Self::Backend(error) => Some(error),
             Self::EmptyObservation | Self::InvalidDose { .. } => None,
         }

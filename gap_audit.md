@@ -11,7 +11,7 @@ current toolchain pin is 1.97. Both indexed 0.5.0 archives are non-yanked.
 
 | Area | Observed evidence | Sprint disposition |
 | --- | --- | --- |
-| gEUD close to zero exponent | With positive doses `[1, 4]` Gy and `a = +2⁻⁶⁰`, the core and both Coeus backends return 4 Gy. With `a = −2⁻⁶⁰`, all three return 1 Gy. The exact value rounds to 2 Gy in both cases. | ASC-NUM-025 and ASC-VER-018 gate 0.6.0. |
+| gEUD close to zero exponent | With positive doses `[1, 4]` Gy and `a = +2⁻⁶⁰`, the core and both Coeus backends return 4 Gy. With `a = −2⁻⁶⁰`, all three return 1 Gy. The exact value rounds to 2 Gy in both cases. | Closed by [gEUD execution](#geud-execution). |
 | Arrhenius kill probability | `ArrheniusDamage::kill_probability` returns zero for `Ω = 2⁻⁶⁰`. The exact result rounds to `2⁻⁶⁰` in binary64. | ASC-NUM-026 is closed by the [thermal execution increment](#thermal-execution). |
 | Existing law evidence | The merged independent-insult tests cover adjacent probabilities, small inputs, subnormals and monotonicity. TCP/NTCP have off-midpoint analytical anchors. Both Coeus backends have closed-form and central-difference checks at one positive exponent. The latter compare adapter evaluations and need a derived error bound and wider boundary coverage. | Replay these gates and complete the planned independent anchors. |
 | Registry compatibility | The published adapter requires Coeus 0.14. The reviewed manifest and lock require Git Coeus 0.16 at [the pinned Coeus commit](https://github.com/ryancinsight/Coeus/commit/941f58a793ab49c2d8f905ae939aef3c9cfff482). The sparse index and crates.io API report 0.15.0 as the latest of all four direct Coeus packages. The adapter package command fails on `coeus-autograd = "^0.16.0"`. | ASC-REL-009 is blocked on the Coeus registry cohort and release authority. |
@@ -30,7 +30,7 @@ factor is at most `|a| (ln 2)²/2`, which places the exact result in the
 binary64 rounding interval for 2. For Arrhenius kill,
 `0 < Ω − (1 − exp(-Ω)) < Ω²/2` for `Ω > 0`. At the chosen damage,
 that difference falls below half the spacing to the preceding binary64 value.
-The Arrhenius case seeds the completed thermal regression. The gEUD regression remains in the 0.6.0 checklist.
+The Arrhenius case seeds the completed thermal regression. The gEUD regression seeds the completed numerical tests.
 
 ### Executed on the reviewed tree
 
@@ -52,8 +52,7 @@ pending. [Ordered sprint gates](checklist.md#stable-release-checklist)
 
 Reviewed scope on 2026-12-04 against the [current default baseline](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c).
 ASC-NUM-026 and ASC-PERF-030 deliver the shared thermal integrator and
-Arrhenius probability correction. The gEUD near-zero correction and
-gradient qualification remain the next numerical slice. The four direct
+Arrhenius probability correction. The later [gEUD increment](#geud-execution) closes the next numerical slice. The four direct
 Coeus 0.16 packages are still absent from crates.io.
 
 The regression fails on the unchanged law, which maps the first two
@@ -111,6 +110,69 @@ while retaining the same power evaluation. The smallest binary32 CEM43
 differences overlap run-to-run variation. The benchmark executable's
 machine-code section decreased from 264,488 to 261,644 bytes. These
 throughput and code-size results describe this compiler and target.
+
+## gEUD execution
+
+Reviewed against the [exact default baseline](https://github.com/ryancinsight/asclepius/commit/cac42d485adaa9ebe0ff3f6fa3302325b1b035b2).
+ASC-NUM-025 and ASC-VER-018 close the near-zero and gradient defects.
+The original core and the two Coeus tape backends return an extremal dose
+for the `[1, 4]` regression, where the exact result rounds to 2. The
+original core also underflows the `[2^-1000, 2^1000]` case. The adjacent
+binary64 dose pair starting at 1.5 exposes the error in rounded prior
+ratios at powers of magnitude `2^52`. The independent weight oracle is
+the logistic function of the natural-log ratio.
+
+The [numerical contract](docs/adr/0001-biological-response-boundary.md#stable-power-mean-and-its-gradient)
+defines rescaling, the continuous quotients, summation and the analytical
+gradient. Positive and negative powers are checked against closed-form
+root-mean-square and harmonic means, with central-difference truncation
+bounded by the third derivative and roundoff bounded per reference
+evaluation. Both backends replay subnormal exponents, zero-dose right
+derivatives and adjacent weights. Coeus retains its public backend bounds,
+seed handling and no-grad behavior.
+
+ASC-PERF-031 adds a mapped slice API and static arithmetic strategy. The
+standalone law uses the core scalar math. Coeus CPU uses platform math
+and an analytical adjoint in its existing tape. The new node holds the
+input and constant-size normalization state and accumulates directly
+into the input gradient buffer.
+
+### Verification
+
+The locked workspace passes 39 tests and 10 doctests. Formatting,
+warning-denied Clippy and Rustdoc, Rust 1.95 including the core without
+default features, and the lockfile and Atlas board gates pass.
+Both crates pass `cargo semver-checks` against the exact pre-change
+default revision. The registry comparison remains a 0.6.0 release gate.
+
+### Throughput and allocation
+
+`cargo bench --locked -p asclepius-coeus --bench equivalent_dose`
+compares the same binary64 observations at exponent 2.5. The baseline
+contains the shared benchmark harness and identical provider revisions.
+The Apple M4 Max comparison uses Rust 1.97.0, four interleaved process
+runs per build, and seven batches of 131,072 samples per case. Time
+figures are medians of the per-run medians, in ns/sample.
+
+| Backend and size | Forward, base → candidate | Forward and backward, base → candidate |
+| --- | --- | --- |
+| Sequential, 512 | 9.584 → 6.596 | 26.405 → 14.557 |
+| Moirai, 512 | 9.364 → 6.903 | 27.179 → 14.777 |
+| Sequential, 32,768 | 6.514 → 6.549 | 14.354 → 12.935 |
+| Moirai, 32,768 | 6.752 → 6.666 | 14.705 → 13.212 |
+
+Large forward-only measurements overlap run-to-run variation on the shared host. The core
+stays allocation-free. Its 32,768-dose medians are 23.817 → 24.297 ns/sample with overlapping run ranges.
+The Rust allocator sees 99 allocation operations and 792,260 allocated bytes per
+32,768-dose forward/backward evaluation before fusion, and 14 operations
+and 970 bytes after, on either backend. Forward-only falls from 20 operations and
+632 bytes to one and 40 bytes. These measurements are cumulative Rust
+allocator traffic, including graph metadata and benchmark gradient reads.
+
+The reviewed provider lock is unchanged. The four direct Coeus packages
+still need registry 0.16 before publishing the 0.6.0 adapter. Release
+migration, package qualification and independent published worked
+references remain assigned in the checklist.
 
 ## 0.4.0 Coeus adapter
 

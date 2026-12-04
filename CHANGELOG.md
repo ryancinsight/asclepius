@@ -12,8 +12,16 @@ All externally observable changes are recorded here.
   `coeus-tensor` requirements with the adapter so its `Var`, backend and
   error types share the same Cargo package identity.
 
+### Added
+
+- [minor] Evaluate mapped dose slices without copying, retain analytical
+  gEUD sensitivities, and select native transcendental operations by type.
+  The Coeus adapter can surface a shared law evaluation error.
+
 ### Fixed
 
+- [patch] Retain small corrections near zero gEUD exponents and preserve
+  the weights of adjacent doses at large exponents.
 - [patch] Preserve representable small Arrhenius kill probabilities with the
   scalar's exponential-minus-one operation.
 
@@ -23,6 +31,8 @@ All externally observable changes are recorded here.
 
 ### Changed
 
+- [patch] Fuse the CPU Coeus gEUD tape into one node that borrows the input
+  and accumulates the analytical adjoint without dose-sized intermediates.
 - [patch] Share a statically dispatched history kernel between CEM43 and
   Arrhenius integration. Check each accumulated prefix once while preserving
   native rounding order and writing into caller-owned storage.

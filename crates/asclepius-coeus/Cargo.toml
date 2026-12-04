@@ -13,6 +13,7 @@ categories = ["science"]
 publish = true
 
 [dependencies]
+aequitas = { version = "0.5.0", default-features = false }
 asclepius = { version = "0.5.0", path = "../asclepius" }
 coeus-autograd = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git", default-features = false }
 coeus-core = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git" }
@@ -20,7 +21,13 @@ coeus-ops = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.g
 coeus-tensor = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git" }
 
 [dev-dependencies]
-aequitas = "0.5.0"
+mnemosyne = { package = "mnemosyne-memory", version = "0.10.2", default-features = false }
+tracing = "0.1"
+tracing-subscriber = "0.3"
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "equivalent_dose"
+harness = false
