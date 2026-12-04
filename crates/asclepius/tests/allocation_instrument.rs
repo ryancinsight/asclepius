@@ -11,13 +11,17 @@
 //! isolates every test into its own process anyway.
 
 use aequitas::systems::si::{
-    quantities::{AbsorbedDose, ThermodynamicTemperature, Time},
+    quantities::{
+        AbsorbedDose, MolarEnergy, MolarHeatCapacity, ReciprocalTime, ThermodynamicTemperature,
+        Time,
+    },
     units::Second,
 };
 use asclepius::{
-    Gamma50, Tissue,
+    BiologicalResponse, DamageIntegral, EquivalentExposure, Gamma50, Tissue,
     response::{
-        radiation::LogisticControlProbability, thermal::Cem43, thermal::TemperatureSamples,
+        radiation::LogisticControlProbability,
+        thermal::{ArrheniusDamage, Cem43, TemperatureHistory, TemperatureSamples},
     },
 };
 use std::hint::black_box;
@@ -83,6 +87,68 @@ fn lazy_temperature_window() {
 
     assert_eq!(exposure.get().into_base().to_bits(), 195.0_f64.to_bits());
     assert_eq!(delta, AllocationDelta::default(), "temperature window");
+}
+
+#[test]
+fn thermal_integration_writes_caller_storage_without_allocating() {
+    let subscriber = tracing_subscriber::fmt()
+        .with_test_writer()
+        .with_span_events(FmtSpan::FULL)
+        .finish();
+    tracing::subscriber::with_default(subscriber, || {
+        let (cem, damage, samples, step) = info_span!("arrange").in_scope(|| {
+            let cem = Cem43::<f64>::canonical();
+            let damage = ArrheniusDamage::new(
+                ReciprocalTime::from_base(32.0),
+                MolarEnergy::from_base(1000.0),
+                MolarHeatCapacity::from_base(8.0),
+            )
+            .expect("positive kinetic parameters");
+            let reference = cem.reference().into_base();
+            let samples = [reference - 1.0, reference, reference + 1.0]
+                .map(ThermodynamicTemperature::from_base);
+            (cem, damage, samples, Time::from_base(4.0))
+        });
+
+        let ((exposures, damages, exposure, integral), delta) = info_span!("act").in_scope(|| {
+            let mut exposures = [EquivalentExposure::zero(); 3];
+            let mut damages = [DamageIntegral::zero(); 3];
+            measure(|| {
+                let history = TemperatureHistory::new(&samples, step).expect("positive step");
+                let stream = || {
+                    TemperatureSamples::new(samples.iter().copied(), step).expect("positive step")
+                };
+                cem.cumulative_into(stream(), &mut exposures)
+                    .expect("valid exposure");
+                damage
+                    .cumulative_into(stream(), &mut damages)
+                    .expect("valid damage");
+                (
+                    exposures,
+                    damages,
+                    cem.evaluate(history).expect("valid exposure"),
+                    damage.evaluate(history).expect("valid damage"),
+                )
+            })
+        });
+
+        info_span!("assert").in_scope(|| {
+            assert_eq!(
+                exposures.map(|value| value.get().into_base().to_bits()),
+                [1.0_f64, 5.0, 13.0].map(f64::to_bits)
+            );
+            assert_eq!(exposure, exposures[2]);
+            let mut expected = 0.0;
+            for (temperature, prefix) in samples.into_iter().zip(damages) {
+                // Independent scalar evaluation of the finite rectangle sum.
+                let term = 128.0 * (-125.0 / temperature.into_base()).exp();
+                expected += term;
+                assert!((prefix.get() - expected).abs() <= 8.0 * f64::EPSILON * expected);
+            }
+            assert_eq!(integral, damages[2]);
+            assert_eq!(delta, AllocationDelta::default());
+        });
+    });
 }
 
 /// Allocations made by another thread inside this thread's window are not

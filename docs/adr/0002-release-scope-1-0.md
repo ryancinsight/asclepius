@@ -3,50 +3,55 @@
 - Status: Accepted
 - Change class: minor
 - Date: 2026-11-12
+- Roadmap revision: 2026-12-02
 
 ## Context
 
-Asclepius (`asclepius` law core + `asclepius-coeus` adapter, workspace
-0.3.0) is the Atlas stack's biological-response provider: gEUD, TCP,
-NTCP, CEM43, Arrhenius damage, and independent-insult composition over
-Aequitas/Eunomia/Coeus quantities. Fourteen open entries remain: law
-oracle anchors, source citations, the Coeus scalar-dimension and
-fractionation scope decisions, CI/book/README gates, and the crates.io
-publication task. No milestone ladder exists to 1.0.
+Asclepius is the Atlas biological-response provider. The `asclepius` core
+owns gEUD, TCP, NTCP, CEM43, Arrhenius damage, independent-insult composition
+and the response and tissue contracts. The `asclepius-coeus` adapter
+expresses gEUD on Coeus tapes. The two packages are indexed at 0.5.0.
+The reviewed default branch adds a numerical composition fix and moves the
+adapter to Coeus 0.16. The [current audit](../../gap_audit.md#incremental-release-baseline)
+records the adapter packaging blocker and the reproduced gEUD and Arrhenius
+correctness defects.
 
 ## Decision
 
-Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
+Keep the ownership boundary in [ADR 0001](0001-biological-response-boundary.md).
+The [milestone ladder](../../backlog/milestones.md) defines the dependency
+order and the [execution checklist](../../checklist.md#stable-release-checklist)
+defines release gates.
 
-- **M-law-oracles** (0.4.0): the laws stand on independent oracles —
-  TCP/NTCP, Arrhenius, and gEUD reference anchors, the finite-difference
-  gradient cross-check, defining sources cited at the law sites, and the
-  scalar-dimension and fractionation scope decisions recorded.
-- **M-gates-docs** (0.5.0): the gates stop being vacuous — CI lockfile /
-  semver / MSRV / Rustdoc gaps closed, book chapters written and
-  executable, README example compiled, ADR index instruction resolvable.
-- **M-1.0** (1.0.0): stable law release (authority-gated) with the
-  Trusted Publishing closure completed under release authority.
+- Use 0.6.0 for the corrected numerical contracts and registry-compatible
+  public Coeus dependency migration.
+- Use alpha to settle the stable scalar/backend and adjacent-model ownership
+  decisions and complete independent oracles, supported-matrix coverage,
+  executable documentation and performance baselines.
+- Freeze the qualified contract at beta, qualify the exact RC, then promote
+  both packages through the stable registry and downstream gates.
 
-In scope: law oracles, citations, scope decisions, CI/book/README gates,
-the repository-side publish dry run. Out of scope: law implementation
-changes beyond oracle anchoring (non-goal of the gate items); the
-in-flight executable book branch owned work (dependency, not ladder
-content); any registry publication or account-setting claim without
-release authority (veto point: M-1.0 never forces publication).
+Core law corrections and verification belong in this roadmap. Helios owns
+planning objectives, volume storage and clinical parameter choices. Kwavers
+owns solver, spatial and treatment workflows. Coeus owns the autodiff engine.
+Adjacent radiotherapy families have an ownership decision in the alpha sprint.
+Introducing a family or changing an architectural or public boundary requires
+the corresponding reviewed ADR and migration. This roadmap revision carries
+the existing scope decision and schedules that review.
 
 ## Rejected alternatives
 
-- Plan 1.0 as a single release: rejected because oracle anchoring and
-  gate closure are independently verifiable slices with an order between
-  them (anchors cite sources; gates execute anchors).
-- Keep roadmap implicit in backlog rows: rejected because stack policy
-  requires a runnable capability-oriented milestone ladder.
+- A single stable release would couple the live numerical defects and
+  dependency migration to later qualification work.
+- A 0.5.1 release would understate the adapter's changed public Coeus types.
+- Freezing at beta before resolving the supported adapter matrix would leave
+  its public compatibility commitment undefined.
 
 ## Consequences
 
-- Open entries carry `milestone:` assignments and name the exit check
-  they serve.
-- Milestones close only when exit checks pass on fetched default commits;
-  1.0 release/publication remains authority-gated.
-- This ADR is rewritten in place as scope evidence changes.
+The stable surface includes the qualified public dependency types, numerical
+and error contracts, features and MSRV. It follows the documented scalar and
+backend support matrix. Independent reference results, exact-source CI, SemVer,
+archive contents and fresh-consumer evidence govern promotion. The core is
+available before adapter publication. Release authority is required before
+arming a version-bearing publishing trigger.

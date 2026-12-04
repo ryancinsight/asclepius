@@ -1,14 +1,17 @@
 use aequitas::systems::si::quantities::{
     Dimensionless, MolarEnergy, MolarHeatCapacity, ReciprocalTime, ThermodynamicTemperature, Time,
 };
-use eunomia::{NumericElement, RealField};
+use eunomia::RealField;
 
 use crate::{
     BiologicalResponse,
     value::{DamageIntegral, InvalidValue, Probability, ResponseError, ValueKind, validation},
 };
 
-use super::{TemperatureHistory, UniformTemperatureObservation};
+use super::{
+    TemperatureHistory, UniformTemperatureObservation,
+    integration::{self, ThermalIncrement},
+};
 
 /// First-order Arrhenius thermal-damage law.
 ///
@@ -90,15 +93,13 @@ impl<T: RealField> ArrheniusDamage<T> {
     /// # Errors
     ///
     /// Returns [`ResponseError`] when the temperature or step lies outside the
-    /// finite positive domain.
+    /// finite positive domain or if the increment is non-finite.
     pub fn increment(
         &self,
         temperature: ThermodynamicTemperature<T>,
         step: Time<T>,
     ) -> Result<DamageIntegral<T>, ResponseError<T>> {
-        validation::positive(ValueKind::Temperature, *temperature.as_base())?;
-        validation::positive(ValueKind::TimeStep, *step.as_base())?;
-        self.increment_validated(temperature, step)
+        integration::increment(self, temperature, step)
     }
 
     /// Convert accumulated damage to surviving fraction.
@@ -108,10 +109,13 @@ impl<T: RealField> ArrheniusDamage<T> {
     }
 
     /// Convert accumulated damage to cell-death probability.
+    ///
+    /// Evaluates `|expm1(-Omega)|` in the scalar's precision. The exponential
+    /// minus one retains changes smaller than the spacing around one, and
+    /// the absolute value yields positive zero for either signed zero input.
     #[must_use]
     pub fn kill_probability(damage: DamageIntegral<T>) -> Probability<T> {
-        let one = <T as NumericElement>::ONE;
-        Probability::from_validated(one - (-damage.get()).exp())
+        Probability::from_validated((-damage.get()).exp_m1().abs())
     }
 
     /// Evaluate any supported uniform temperature observation.
@@ -127,13 +131,14 @@ impl<T: RealField> ArrheniusDamage<T> {
     where
         O: UniformTemperatureObservation<T>,
     {
-        self.integrate(observation, &mut DiscardDamage)
+        integration::evaluate(self, observation)
     }
 
     /// Evaluate cumulative damage into caller-owned storage.
     ///
     /// The output at index `i` is damage accumulated through sample `i`.
-    /// No allocation or input copy occurs.
+    /// Uses caller-owned storage without allocating or copying the input.
+    /// On a sample or arithmetic error, only completed prefixes are written.
     ///
     /// # Errors
     ///
@@ -147,46 +152,7 @@ impl<T: RealField> ArrheniusDamage<T> {
     where
         O: UniformTemperatureObservation<T>,
     {
-        if output.len() != history.len() {
-            return Err(ResponseError::OutputLength {
-                expected: history.len(),
-                actual: output.len(),
-            });
-        }
-        let mut sink = DamageSlice(output);
-        self.integrate(history, &mut sink)?;
-        Ok(())
-    }
-
-    fn integrate<O, S>(
-        &self,
-        history: O,
-        sink: &mut S,
-    ) -> Result<DamageIntegral<T>, ResponseError<T>>
-    where
-        O: UniformTemperatureObservation<T>,
-        S: DamageSink<T>,
-    {
-        if history.is_empty() {
-            return Err(ResponseError::EmptyObservation);
-        }
-
-        let step = history.step();
-        let mut accumulated = <T as NumericElement>::ZERO;
-        for (index, temperature) in history.into_samples().enumerate() {
-            validation::positive(ValueKind::Temperature, *temperature.as_base())
-                .map_err(|source| ResponseError::InvalidObservation { index, source })?;
-            accumulated += self.increment_validated(temperature, step)?.get();
-            if !accumulated.is_finite() {
-                return Err(ResponseError::NonFiniteResult {
-                    kind: ValueKind::DamageIntegral,
-                    value: accumulated,
-                });
-            }
-            let damage = DamageIntegral::new(accumulated)?;
-            sink.write(index, damage);
-        }
-        DamageIntegral::new(accumulated).map_err(ResponseError::from)
+        integration::cumulative_into(self, history, output)
     }
 
     fn rate_validated(&self, temperature: ThermodynamicTemperature<T>) -> ReciprocalTime<T> {
@@ -194,21 +160,22 @@ impl<T: RealField> ArrheniusDamage<T> {
         let normalized: Dimensionless<T> = self.activation_energy / denominator;
         self.frequency_factor * (-normalized.into_base()).exp()
     }
+}
 
-    fn increment_validated(
-        &self,
-        temperature: ThermodynamicTemperature<T>,
-        step: Time<T>,
-    ) -> Result<DamageIntegral<T>, ResponseError<T>> {
+impl<T: RealField> ThermalIncrement<T> for ArrheniusDamage<T> {
+    type Output = DamageIntegral<T>;
+
+    const KIND: ValueKind = ValueKind::DamageIntegral;
+
+    #[inline]
+    fn increment_at(&self, temperature: ThermodynamicTemperature<T>, step: Time<T>) -> T {
         let increment: Dimensionless<T> = self.rate_validated(temperature) * step;
-        let increment = increment.into_base();
-        if !increment.is_finite() {
-            return Err(ResponseError::NonFiniteResult {
-                kind: ValueKind::DamageIntegral,
-                value: increment,
-            });
-        }
-        DamageIntegral::new(increment).map_err(ResponseError::from)
+        increment.into_base()
+    }
+
+    #[inline]
+    fn from_validated(value: T) -> Self::Output {
+        DamageIntegral::from_validated(value)
     }
 }
 
@@ -228,26 +195,6 @@ impl<T: RealField> BiologicalResponse<T> for ArrheniusDamage<T> {
     where
         T: 'a,
     {
-        self.integrate(observation, &mut DiscardDamage)
-    }
-}
-
-trait DamageSink<T> {
-    fn write(&mut self, index: usize, damage: DamageIntegral<T>);
-}
-
-struct DiscardDamage;
-
-impl<T> DamageSink<T> for DiscardDamage {
-    #[inline]
-    fn write(&mut self, _index: usize, _damage: DamageIntegral<T>) {}
-}
-
-struct DamageSlice<'output, T>(&'output mut [DamageIntegral<T>]);
-
-impl<T: Copy> DamageSink<T> for DamageSlice<'_, T> {
-    #[inline]
-    fn write(&mut self, index: usize, damage: DamageIntegral<T>) {
-        self.0[index] = damage;
+        self.evaluate_uniform(observation)
     }
 }

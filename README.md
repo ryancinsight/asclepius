@@ -90,6 +90,7 @@ crates/
 │   │   │   └── normal_complication.rs
 │   │   ├── thermal/
 │   │   │   ├── history.rs          # borrowed and streamed observations
+│   │   │   ├── integration.rs      # shared rectangle integration
 │   │   │   ├── arrhenius.rs
 │   │   │   └── cem.rs
 │   │   └── composition/
@@ -119,8 +120,10 @@ Coeus adapter is pinned to `f64`, as described below.
 `UniformTemperatureObservation<T>` seals the two supported observation shapes:
 borrowed `TemperatureHistory` and generic `TemperatureSamples<I, T>`.
 The iterator stays inline and monomorphizes into the same integration kernel.
-The validated CEM43 rate and single-step CEM43 and Arrhenius methods reuse the
-identical increment laws for spatial solvers.
+The CEM43 and Arrhenius laws share one native-precision rectangle-integration
+kernel. Each step validates its temperature and checks the accumulated value
+before writing a prefix. The single-step methods use the same increment
+formulas for spatial solvers.
 
 `asclepius-coeus` depends outward on Coeus while core remains independent. Its
 gEUD operation is monomorphized over the Coeus backend `B`, validates borrowed

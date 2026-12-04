@@ -3,6 +3,7 @@
 mod arrhenius;
 mod cem;
 mod history;
+mod integration;
 
 pub use arrhenius::ArrheniusDamage;
 pub use cem::Cem43;

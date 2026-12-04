@@ -23,6 +23,12 @@ impl<T: RealField> EquivalentExposure<T> {
             .map(|valid| Self(Time::from_base(valid)))
     }
 
+    /// Wrap a scalar already proved finite and nonnegative.
+    #[inline]
+    pub(crate) const fn from_validated(value: Time<T>) -> Self {
+        Self(value)
+    }
+
     /// Construct the additive identity.
     #[must_use]
     pub fn zero() -> Self {

@@ -1,94 +1,56 @@
 # Asclepius execution checklist
 
-[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
+**Active sprint target — 0.6.0 for `asclepius` and `asclepius-coeus`**
 
+Execution basis [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c). Published baseline 0.5.0 for both crates. The version-bearing release waits for the upstream registry graph, completed acceptance and release authority. [Backlog](backlog.md#asclepius-stable-qualification) · [Audit](gap_audit.md#incremental-release-baseline)
+
+[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
 ## Stable release checklist
 
-Basis `49794f842d79`, representative manifest `asclepius 0.5.0`. Target 1.0.0. [Backlog item](backlog.md#asclepius-stable-qualification).
+### 0.6.0 — Execution
 
-- [ ] [patch] Run the law suite on the current provider graph. Check the gEUD value and gradient independently, including the equal-dose case and nonuniform inputs, through the real adapter.
-- [ ] [arch] Resolve ASC-ARCH-017 against the scalar types supported by Coeus and document the decision before changing the adapter API. Close the law-source and scope decisions in M-law-oracles.
-- [ ] [patch] Replay the lock, MSRV, SemVer and executable book gates in M-gates-docs. Exercise the resulting core and adapter archives together in a fresh consumer.
-- [ ] [arch] **0.6.0.** The adapter boundary changed in #130 (Coeus 0.15 types; [changelog](CHANGELOG.md)). Both crates inherit the workspace version, so 0.5.1 is retired and 0.6.0 is the next workspace release; the bump awaits release authority (ASC-REL-009 in the backlog). Evaluate uniform and unequal dose arrays through core and the Coeus adapter. Check the uniform identity and directional derivative independently, including the adapter’s declared scalar boundary. [Source and baseline](gap_audit.md#incremental-release-baseline). Obtain the ASC-ARCH-017 decision. Check the documented scalar contract and migrate the Coeus caller if it changes. If the current API suffices, the 0.6.0 release carries the verified adapter to beta.
-- [ ] [major] **1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0.** Freeze the supported surface at beta. The same law suite and executable documentation pass against packaged core and adapter with the supported compiler. Repeat the applicable exits on the exact RC before stable promotion. Run the [release scope](docs/adr/0002-release-scope-1-0.md) exits and attach reviewed, exact-revision evidence for this member’s [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/17b0124a7548ad81e817284afc5cb115c1d1bc78/docs/parity/repositories.json).
+- [x] [patch] Record exact default revision, published package identities, provider sources, hosted checks, and observed correctness failures. [Audit](gap_audit.md#incremental-release-baseline)
+- [ ] [patch] ASC-NUM-025 — Turn the `[1, 4]` and `a = ±2⁻⁶⁰` probe into red tests in the core and both supported adapter backends. Specify the native-precision error model across the supported domain and pass the corrected value, general positive-dose, uniform-dose, zero-dose and high-dynamic-range cases.
+- [x] [patch] ASC-NUM-026 — The Arrhenius probability regression passes in binary32 and binary64, preserving small normal and adjacent subnormal values. The independent-insult regressions pass.
+- [x] [patch] ASC-PERF-030 — The shared thermal kernel preserves ordered prefixes, typed failures and zero heap allocations. The release-mode benchmark compares the production baseline and candidate through the public entry points. [Thermal evidence](gap_audit.md#thermal-execution)
+- [ ] [patch] ASC-VER-018 — Establish the analytic derivative and verify it through both real backends. For positive doses, use `∂M/∂Dᵢ = (Dᵢ/M)^(a−1)/N` and compare an independently evaluated directional difference with truncation and roundoff bounds. Assert `1/N` on positive uniform inputs and check the near-zero limit `M₀/(N Dᵢ)` for positive doses. Specify and test typed failures and zero-dose differentiability boundaries.
+- [ ] [major] ASC-REL-009 — Record compatible, non-yanked Coeus 0.16 registry receipts. Verify Cargo source identity across a direct Coeus caller and the packaged adapter. Record ADR sign-off for the public dependency migration and explicit compatibility classification for each crate.
+- [ ] [patch] ASC-DOC-024 — Reconcile historical changelog entries to package evidence, update release documentation and prepare the 0.6.0 migration entry.
+- [ ] [major] ASC-REL-009 — On the reviewed candidate, run the [common gates](#common-promotion-gates) and verify exact core and adapter archives in release order. Qualify the adapter before publication with the actual core archive supplied through the release tooling's staging registry or equivalent isolated package source. After authorized core publication, prove the adapter resolves that published core before publishing it. Run fresh registry consumers once both are indexed.
 
-## Current target 0.4.0
+### 1.0.0-alpha.1 — Execution
 
-- [x] [major] Verify and publish the Asclepius response-law crate.
-      [Release](https://github.com/ryancinsight/asclepius/releases/tag/crate-asclepius-v0.4.0)
-- [x] [minor] Resolve the registry Coeus 0.13 graph and verify the adapter.
-- [x] [minor] Publish the adapter and verify a fresh crates.io consumer.
-      [Release](https://github.com/ryancinsight/asclepius/releases/tag/asclepius-coeus-v0.4.0)
+- [ ] [arch] ASC-ARCH-017 — Record the released Coeus scalar and backend matrix and obtain the ADR/design decision. Complete any approved native-precision change and caller migration before freeze. If the adapter stays `f64`, document the tested capability boundary in both crates.
+- [ ] [patch] ASC-SCOPE-021 — Record model ownership and Lyman scope in the release ADR and align the docs.
+- [ ] [patch] ASC-DOC-012, ASC-VER-011, ASC-VER-013 — Cite the law sources and pass independent worked gEUD and Arrhenius anchors. Replay TCP/NTCP closed forms, CEM43 reference points, thermal history equivalence, typed negative cases and both real adapter backends.
+- [ ] [patch] ASC-VER-027 — Establish reproducible allocation and timing baselines for both crates and record the threshold derivation. Exercise the workloads and evidence required by Atlas.
+- [ ] [patch] ASC-VER-016, ASC-DOC-014, ASC-VER-015, ASC-DOC-019, ASC-PM-020 — Execute the full book and README examples, both-crate SemVer, and ADR index checks. Confirm `no_std + alloc` for the core with a supported target and verify the adapter's declared feature and backend matrix.
+- [ ] [patch] ASC-LOCK-023 — Resolve all shared public type identities in standalone and consumer graphs and account for private or dev-only duplicates.
+- [ ] [major] Run the common gates on the alpha cohort and close all correctness and public-contract work before beta.
 
-## ASC-VER-016 — Close CI verification gaps
+### 1.0.0-beta.1 — Closure
 
-- [x] Add `--locked` to every cargo gate that resolves the workspace.
-- [x] Add pinned SemVer and Rust 1.95 MSRV jobs; make Rustdoc warning-denied.
-- [x] Validate the workflow and focused local gates. YAML parses; Rust 1.95
-      check, Rust 1.97 format, warning-denied Clippy, 20/20 nextest tests,
-      five doctest cases, and warning-denied Rustdoc pass from the standalone
-      provider context using the shared Atlas target.
-- [ ] Push the branch and record exact-head hosted results.
+- [ ] [major] ASC-REL-029 — Freeze the public surface and behavioral contract for each crate, including Aequitas and Coeus types, domain and error semantics, scalar/backend support, features and MSRV. Review the final migration guide against the indexed 0.6.0 pair.
+- [ ] [patch] ASC-VER-028 — Exercise Helios analysis/planning and Kwavers physics against the exact beta archives. Verify values, derivatives and release graph identity, then record revisions and checks.
+- [ ] [major] Pass the common gates and independent review on the beta candidate. Carry only corrective changes into the RC. Reissue beta if a frozen contract must change.
 
-## Codex
+### 1.0.0-rc.1 — Closure
 
-- [x] Validate the `asclepius` standalone exact-source archive with
-      `cargo publish --manifest-path crates/asclepius/Cargo.toml --package
-      asclepius --locked --dry-run` at provider head `db33cca`. Cargo confirms
-      the existing crates.io package identity, packages 35 files (95.8 KiB),
-      and verifies the package successfully.
-- [x] Verify the 0.4.0 trusted-publisher workflow and release tag.
-      [Workflow](https://github.com/ryancinsight/asclepius/actions/runs/44652256475)
-- [x] Audit current Helios and Kwavers response ownership.
-- [x] Verify primary mathematical sources and model limitations.
-- [x] Add the required Aequitas dimensional vocabulary.
-- [x] Define the boundary and proof obligations in ADR 0001.
-- [x] Complete core implementation, tests, documentation, and package gates.
-- [x] Resolve the Coeus standalone dependency blocker and add the adapter.
-- [x] Add exact-size streamed thermal observations and single-step increments
-      so consumers need no temporary quantity collection.
-- [x] Migrate Helios and delete superseded response formulas; Helios
-      `4ce96b1` contains direct adoption and exact-head hosted verification.
-- [x] Migrate Kwavers and delete superseded response formulas; Kwavers PR 301
-      merged as `1cb01fe` after all first-party CI checks passed.
-- [x] Register the public repository and consumer implementation revisions in
-      Atlas; the final parent pin sweep advances this PM-complete head.
-- [x] Consolidate Aequitas, Eunomia, and Coeus onto versioned Git source
-      identities; verify both packages and publish the consumer-compatible head.
+- [ ] [major] ASC-REL-029 — Pass the common gates on the exact RC against the previous published line and compare against the beta freeze. Record any approved critical correction in the changelog and rerun affected gates on its replacement candidate.
+- [ ] [patch] ASC-VER-028 — Run clean consumer and downstream qualification on the exact RC packages. Record the source SHA, checksums, dependency tree, performance results and required CI/review verdicts.
+- [ ] [patch] Link the evidence bundle to Asclepius's applicable [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/74f75b73e4acca2d771bf80aef0a934dbb57ce21/docs/parity/repositories.json) and close every correctness and release gate before stable promotion.
 
-## gap-audit-2026-08-20 (owner: atlas-gap-audit)
+### 1.0.0 — Closure
 
-Ordered so that the citation work lands before the reference cases that depend
-on it, and so that book items wait for the in-flight book CI branch.
+- [ ] [major] ASC-REL-029 — Run the common gates at the final exact SHA. Verify the diff from the accepted RC, including the version transition, dependency requirement, lockfile, changelog and package contents. Requalify any changed behavior or provider graph before promotion.
+- [ ] [major] Under release authority, publish and verify the core first, then publish and verify the adapter. Check indexed versions, checksums, archive source revision, package contents and package-specific release tags. If the cohort publishes partially, inspect the registry and GitHub releases before resuming.
+- [ ] [patch] ASC-VER-028 — Repeat fresh registry-only consumers and the real Helios/Kwavers integration checks on the stable pair. Update Atlas qualification with the exact reviewed provider and consumer evidence.
 
-- [x] Audit declared scope against the tree at head `b660646` by static
-      evidence only; file the findings as backlog items ASC-VER-010 through
-      ASC-PM-020.
-- [ ] ASC-DOC-012: add a resolvable locator (DOI, PMID, or report section) to
-      the Rustdoc of `GeneralizedEquivalentUniformDose`,
-      `LogisticControlProbability`, `LymanComplicationProbability`, `Cem43`,
-      `ArrheniusDamage`, and the Coeus adapter. The sources exist only in
-      README.md today.
-- [ ] ASC-VER-013: add a Niemierko or TG-166 worked gEUD value as an
-      independent oracle beside the existing same-formula differential test.
-- [ ] ASC-VER-011: add an Arrhenius case with published kinetic parameters at
-      a physiological absolute temperature; the present oracle uses
-      `A = 2`, `Ea = 1`, `R = 1` at `T = 1 K`.
-- [ ] ASC-VER-018: add a central-difference gradient check to the Coeus
-      adapter tests and write the gradient derivation into the adapter Rustdoc
-      and an ADR 0001 theorem.
-- [ ] ASC-VER-016: add `--locked`, a `cargo-semver-checks` step, an MSRV job at
-      `1.95`, and `RUSTDOCFLAGS=-D warnings` to `.github/workflows/ci.yml`.
-- [ ] ASC-DOC-019: bring the README example under a compiled gate.
-- [ ] ASC-ARCH-017: check what scalars Coeus `Var` supports, then either
-      generalize the adapter or record the restriction in ADR 0001.
-- [ ] ASC-SCOPE-021: draft the ADR revision settling LQ, BED/EQD2, alpha-beta,
-      fractionation, and the Kutcher-Burman volume reduction as owned or
-      out of scope.
-- [ ] ASC-DOC-014 and ASC-VER-015: after the `ci/asclepius-book-test` branch
-      merges, add the thermal, composition, and tissue chapters and make the
-      six `rust,ignore` prose fences executable.
-- [ ] ASC-PM-020: coordinate with the Atlas ADR index tooling owner so the
-      regeneration command in `docs/adr/README.md` resolves from a standalone
-      clone.
+### Common promotion gates
+
+- [ ] [patch] Record commands, exact candidate and baseline SHAs, features, compiler and outcomes. Run formatting, lock integrity, MSRV 1.95, pinned-toolchain checks, core no-default-features, warning-denied Clippy/Rustdoc, nextest with the 60-second bound, doctests, supply-chain checks, and applicable book, ADR index and Atlas board checks.
+- [ ] [patch] Run domain, boundary, property, differential, layout, allocation and performance checks for the supported matrix. Verify the Atlas critical-feature inventory and applicable formal, fuzz, Miri and safety evidence. Substantiate inapplicable gates. Track skipped checks as outstanding evidence.
+- [ ] [patch] Run `cargo-semver-checks` for **both** crates against the exact buildable registry baselines, plus a beta-to-RC and RC-to-stable comparison where applicable. Resolve every reported break through its version and approved migration, and record the actual executed verdict for each crate.
+- [ ] [patch] Verify exact archives and normalized dependency requirements. In separate fresh projects outside the workspace, with no starting lockfile, `[patch]` or path overrides, exercise core alone and adapter with core and direct Coeus. Pin the candidate versions in those qualification consumers and inspect Cargo metadata and the generated lock for shared-source identity. For unpublished candidates, use the staged archives and repeat with crates.io after publication.
+- [ ] [patch] Reconfirm required hosted checks, independent review and publishing triggers before a release action. Version-bearing changes update workspace version, sibling requirement, lockfile, changelog and the reviewed workflow cohort together. The current workflow listens to default-branch pushes and scheduled runs as well as release and validation events. Record release authority before arming the next cohort.

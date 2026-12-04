@@ -17,6 +17,12 @@ impl<T: RealField> DamageIntegral<T> {
         validation::non_negative(ValueKind::DamageIntegral, value).map(Self)
     }
 
+    /// Wrap a scalar already proved finite and nonnegative.
+    #[inline]
+    pub(crate) const fn from_validated(value: T) -> Self {
+        Self(value)
+    }
+
     /// Construct the additive identity.
     #[must_use]
     pub fn zero() -> Self {

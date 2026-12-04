@@ -2,21 +2,125 @@
 
 ## Incremental release baseline
 
-Reviewed [asclepius 0.5.0](crates/asclepius/Cargo.toml) at [49794f842d79](https://github.com/ryancinsight/asclepius/tree/49794f842d7990a72d1118f191cd826a74b168d5). The exact version appears in the [registry](https://crates.io/crates/asclepius/0.5.0).
+Review date 2026-12-02. Basis is fetched `main` at
+[the reviewed default commit](https://github.com/ryancinsight/asclepius/commit/5f099f1e3b4cc372db6538f9d4f50e26ccb268ae).
+Both workspace members inherit version 0.5.0 and declare Rust 1.95. The
+current toolchain pin is 1.97. Both indexed 0.5.0 archives are non-yanked.
+[Core registry record](https://crates.io/crates/asclepius/0.5.0) ·
+[Adapter registry record](https://crates.io/crates/asclepius-coeus/0.5.0)
 
-The 0.6.0 release, the next workspace release, uses [equivalent uniform dose](crates/asclepius-coeus/tests/equivalent_uniform_dose.rs) as its checkpoint. [Target version and acceptance criteria](checklist.md#stable-release-checklist).
+| Area | Observed evidence | Sprint disposition |
+| --- | --- | --- |
+| gEUD close to zero exponent | With positive doses `[1, 4]` Gy and `a = +2⁻⁶⁰`, the core and both Coeus backends return 4 Gy. With `a = −2⁻⁶⁰`, all three return 1 Gy. The exact value rounds to 2 Gy in both cases. | ASC-NUM-025 and ASC-VER-018 gate 0.6.0. |
+| Arrhenius kill probability | `ArrheniusDamage::kill_probability` returns zero for `Ω = 2⁻⁶⁰`. The exact result rounds to `2⁻⁶⁰` in binary64. | ASC-NUM-026 is closed by the [thermal execution increment](#thermal-execution). |
+| Existing law evidence | The merged independent-insult tests cover adjacent probabilities, small inputs, subnormals and monotonicity. TCP/NTCP have off-midpoint analytical anchors. Both Coeus backends have closed-form and central-difference checks at one positive exponent. The latter compare adapter evaluations and need a derived error bound and wider boundary coverage. | Replay these gates and complete the planned independent anchors. |
+| Registry compatibility | The published adapter requires Coeus 0.14. The reviewed manifest and lock require Git Coeus 0.16 at [the pinned Coeus commit](https://github.com/ryancinsight/Coeus/commit/941f58a793ab49c2d8f905ae939aef3c9cfff482). The sparse index and crates.io API report 0.15.0 as the latest of all four direct Coeus packages. The adapter package command fails on `coeus-autograd = "^0.16.0"`. | ASC-REL-009 is blocked on the Coeus registry cohort and release authority. |
+| Standalone source identity | The current lock has 29 names from both registry and Git sources across Hermes SIMD, Melinoe, Mnemosyne, Moirai and Themis. `leto` and `leto-ops` each resolve from the registry alone. | Close ASC-LOCK-022 and trace the remaining provenance under ASC-LOCK-023. |
+| Hosted gates | Exact-head lock integrity, verify, MSRV and supply-chain checks succeeded. SemVer and publication jobs skipped. Ordinary CI config names only the core for SemVer. The book workflow exists and filters by path. | Keep executed and skipped evidence distinct. Execute both-crate SemVer and book checks explicitly during candidate qualification. [CI](https://github.com/ryancinsight/asclepius/actions/runs/46895276673) · [Release workflow](https://github.com/ryancinsight/asclepius/actions/runs/46895277095) |
+| Consumer baseline | Reviewed Helios defaults require both crates at 0.5.0. Kwavers defaults require the core at 0.5.0. These are starting points for qualification on candidate packages. | ASC-VER-028 covers Helios analysis/planning and Kwavers physics after the version transition. [Helios](https://github.com/ryancinsight/helios/blob/640b7f9b638a548532ffbd60b1c93d8c0700d1b7/Cargo.toml) · [Kwavers](https://github.com/ryancinsight/kwavers/blob/bd5b39f708766d626cbc9e64a2e012bea610a966/Cargo.toml) |
+| Release automation | Default-branch push and schedule can enter the pending-version publisher. Its cohort is pinned to 0.5.0 for both crates. GitHub Pages reports workflow builds. | Inspect triggers and approved cohort at every version-bearing integration. [Workflow](.github/workflows/rust-release.yml) |
+| Documentation | The README distribution section cites 0.4 and the changelog records Coeus 0.15 under one of two `Unreleased` headings. The book has five ignored Rust fences and lacks thermal, composition, tissue and adapter chapters. | ASC-DOC-024 reconciles distribution and changelog. The alpha sprint makes the examples executable. |
 
-The Atlas board check reports 1 existing schema finding, including `ASC-VER-016`. Verify each item against its delivery evidence, archive completed work and rerun the board check before the freeze.
+### Reproduction and mathematical reference
+
+The two probes call public APIs on the libraries produced by the locked
+workspace build. For the gEUD sample, `Mₐ = 2 exp(log(cosh(a ln 2))/a)` and
+`0 ≤ log(cosh x) ≤ x²/2`. Thus the absolute exponent of the corrective
+factor is at most `|a| (ln 2)²/2`, which places the exact result in the
+binary64 rounding interval for 2. For Arrhenius kill,
+`0 < Ω − (1 − exp(-Ω)) < Ω²/2` for `Ω > 0`. At the chosen damage,
+that difference falls below half the spacing to the preceding binary64 value.
+The Arrhenius case seeds the completed thermal regression. The gEUD regression remains in the 0.6.0 checklist.
+
+### Executed on the reviewed tree
+
+| Check | Result |
+| --- | --- |
+| `python3 scripts/lockfile.py --check` and `cargo fmt --all -- --check` | Passed. |
+| `gtimeout 60s cargo nextest run --locked --workspace --all-features` | 27 passed, 0 skipped. |
+| `cargo test --locked --doc --workspace --all-features` | 9 passed, including two compile-fail examples. |
+| `cargo check --locked -p asclepius --no-default-features` | Passed on the local host. |
+| Locked workspace Clippy and Rustdoc with warnings denied | Both passed. |
+| `cargo package --locked -p asclepius` | Passed package verification with 37 files. The archive is a source review artifact and differs from the indexed 0.5.0 release. |
+| `cargo package --locked -p asclepius-coeus` | Failed on the absent Coeus 0.16 registry dependency. |
+| Public-API probes | Reproduced both numerical failures on the reviewed code. |
+
+Candidate SemVer, executable book, performance and downstream qualification are
+pending. [Ordered sprint gates](checklist.md#stable-release-checklist)
+
+## Thermal execution
+
+Reviewed scope on 2026-12-04 against the [current default baseline](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c).
+ASC-NUM-026 and ASC-PERF-030 deliver the shared thermal integrator and
+Arrhenius probability correction. The gEUD near-zero correction and
+gradient qualification remain the next numerical slice. The four direct
+Coeus 0.16 packages are still absent from crates.io.
+
+The regression fails on the unchanged law, which maps the first two
+positive binary32 subnormals and `2⁻³⁰` to zero. The corrected operation
+preserves the binary32 and binary64 cases, positive zero and saturation.
+The thermal prefix properties cover both laws, both precisions and the
+borrowed and streamed interfaces. Typed-error tests inspect the first
+invalid sample, overflow, and the output buffer contents after failure.
+
+The private kernel keeps scalar accumulation in native order. At each
+iteration it takes a finite, nonnegative prefix and checks the new prefix
+before writing it. The sum inherits an infinite increment, so this one
+check covers both a single-increment overflow and a prefix overflow.
+Instrumentation sees zero allocations, reallocations and deallocations
+across the tested paths, including writes into caller-owned buffers.
+
+### Verification
+
+- Locked workspace Nextest passes 32 tests in the 60-second gate. The
+  worktree also passes nine doctests, warning-denied Clippy and Rustdoc,
+  formatting and the standalone lockfile guard.
+- Rust 1.95 builds all workspace targets and the core without default
+  features. `cargo deny --locked check` passes its four categories with
+  existing source allowlist and dependency duplication warnings.
+- `cargo semver-checks check-release --workspace --all-features --baseline-rev`
+  against the current default baseline executes 196 checks per crate with
+  no API regressions. This is the source-to-source comparison for the
+  thermal increment. The registry comparison for 0.6.0 remains a release gate.
+- The Atlas board and ADR index checks pass. The benchmark covers synthetic
+  thermal histories on the stated host. Downstream 0.6.0 evidence and the
+  next-version adapter packaging remain open.
+
+### Performance comparison
+
+Run `cargo bench --locked -p asclepius --bench thermal_history` using the
+same harness in both trees. The baseline build contains the benchmark and
+its Cargo target declaration with the original production source and lock.
+The comparison uses an Apple M4 Max, Rust 1.97.0, the optimized release
+profile, 512 and 32,768 samples, four interleaved process runs per build,
+and nine batches of 1,048,576 samples per case per run. The table gives the
+median of the per-run medians over the four runs, in ns/sample, for the
+32,768-sample case.
+
+| Law | Scalar | Borrowed final, base → candidate | Streamed cumulative, base → candidate |
+| --- | --- | --- | --- |
+| Arrhenius | binary32 | 3.142 → 2.782 | 3.280 → 3.152 |
+| CEM43 | binary32 | 18.702 → 18.409 | 19.882 → 19.157 |
+| Arrhenius | binary64 | 5.183 → 3.912 | 5.523 → 4.212 |
+| CEM43 | binary64 | 23.421 → 21.445 | 23.494 → 22.032 |
+
+Inlining the CEM43 power evaluation into every iterator specialization
+produced a roughly 60% binary64 slowdown in the first comparison. Keeping
+the rate calculation out of those specializations recovers throughput
+while retaining the same power evaluation. The smallest binary32 CEM43
+differences overlap run-to-run variation. The benchmark executable's
+machine-code section decreased from 264,488 to 261,644 bytes. These
+throughput and code-size results describe this compiler and target.
 
 ## 0.4.0 Coeus adapter
 
-- Fresh standalone resolution selects one registry Aequitas 0.4.0, Eunomia
-  0.12.1, Leto 0.51.0, and Coeus 0.13.0. The 21 tests include analytical and
-  central-difference gradient checks on the sequential and Moirai backends.
-- The lockfile guard accepts this registry-only graph. A lock generated with
-  the actual Eunomia source overlaid as a path fails both the working and
-  staged checks.
-- The indexed adapter archive records merge 211b5b9ee3b7 and matches the
-  locally verified archive checksum. A registry-only consumer starting with
-  no lockfile checks the response RMS of 3 Gy and 4 Gy and both partial
-  derivatives. [Release](https://github.com/ryancinsight/asclepius/releases/tag/asclepius-coeus-v0.4.0)
+- Fresh standalone resolution selected one registry Aequitas 0.4.0, Eunomia
+  0.12.1, Leto 0.51.0, and Coeus 0.13.0. The 21 tests included analytical and
+  central-difference gradient checks on the Sequential and Moirai backends.
+- The lockfile guard accepted this registry-only graph. A lock generated with
+  the Eunomia source overlaid as a path failed both working and staged checks.
+- The indexed adapter archive recorded merge
+  [the adapter release commit](https://github.com/ryancinsight/asclepius/commit/211b5b9ee3b77ec66eafec8e5ed754fbff07df53)
+  and matched the locally verified archive checksum. A fresh registry consumer
+  checked the RMS of 3 Gy and 4 Gy and both partial derivatives.
+  [Release](https://github.com/ryancinsight/asclepius/releases/tag/asclepius-coeus-v0.4.0)
