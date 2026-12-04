@@ -54,10 +54,16 @@ Create the Asclepius workspace with a pure `asclepius` law crate.
 - Coeus tape construction belongs in a sibling infrastructure adapter, not in
   the `no_std` law crate. The adapter is a workspace-promotion trigger and may
   depend on Coeus; core never depends outward on autodiff infrastructure.
-- The adapter normalizes the gEUD tape by a detached positive dose scale.
-  Holding that scale constant preserves the derivative because
-  `s M_a(D/s) = M_a(D)` for every `s > 0`; it avoids a consumer-owned unstable
-  reconstruction without differentiating through a maximum/minimum selector.
+- The gEUD core accepts borrowed dose observations and a generic mapped
+  slice. It evaluates the same typed power mean on both and retains constant
+  size normalization state for analytical dose sensitivities. A static
+  arithmetic strategy uses the scalar provider for the core and native
+  platform functions for Coeus CPU tensors.
+- The CPU-addressable Coeus adapter builds one differentiable node. Coeus
+  owns the tape, tensor storage, gradient buffer, and no-grad policy. The
+  adapter borrows the dose values, invokes the shared core law and writes
+  the vector–Jacobian product into Coeus's gradient buffer. This keeps the
+  public backend bounds and avoids dose-sized intermediate tensors.
 
 ## Theorems and proofs
 
@@ -68,6 +74,39 @@ For positive doses and finite `a != 0`, the generalized-mean inequality gives
 extremum and factoring the scale outside the power mean preserves the result
 and reduces intermediate overflow. Property tests exercise the bounds over
 generated positive samples.
+
+### Stable power mean and its gradient
+
+For positive doses, choose the maximum reference dose `s` when `a > 0`
+and the minimum when `a < 0`. With `l_i = log(D_i/s)` and
+`L = log(mean(exp(a l_i)))`, the output is `s exp(L/a)`.
+Every `a l_i <= 0`, and an extremal sample contributes exactly one.
+For `|a| >= 1` directly sum the exponential weights with bounded root
+sensitivity. Forming the logs before multiplying by `a` preserves the
+weights of adjacent doses at large exponents. Rounded normal ratios can
+be exponentiated directly for `1 <= |a| <= 4`. The first-order ratio
+error amplification is `|a|`, so this range uses at most four unit
+roundoffs at that conversion. Blocks of eight nonnegative terms add at
+most `gamma_7 = 7u/(1-7u)` relative summation error before compensated
+accumulation of the block totals. For `|a| < 1` use
+`expm1(a l_i)` and `log1p` to retain deviations from unity. Evaluating
+the quotients through the removable limits of `expm1(x)/x` and
+`log1p(x)/x` retains their scale even when a product underflows to zero.
+If the mean deviation exceeds one half in magnitude, use the direct
+normalized moment, where the logarithm is bounded away from zero. For
+positive exponents with zeros, account for their mass by multiplying
+the positive-sample mean by the positive sample fraction.
+
+Since `s` is arbitrary and fixed for the differentiation,
+`dM/dD_i = exp((a-1) l_i + L/a - L) / N` on positive doses. Retaining
+`L` and `L/a` before rescaling avoids inferring gradient weights from a
+rounded output. This matters when a large exponent makes the output
+round to one extremal input while several inputs contribute to the sum.
+With mixed zero and positive doses and `a > 0`, the right derivative
+at zero is zero for `a > 1`, `1/N` at `a = 1`, and positive infinity
+for `0 < a < 1`. A singleton has derivative one. At an all-zero
+multiple observation the arithmetic mean has derivatives `1/N`; the
+other power means have no linear derivative there.
 
 ### Positive homogeneity
 

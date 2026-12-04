@@ -1,34 +1,52 @@
-use asclepius::VolumeEffect;
-use coeus_autograd::{Var, div, mean, mul, pow};
+use std::sync::Arc;
+
+use aequitas::systems::si::quantities::AbsorbedDose;
+use asclepius::{
+    ResponseError, ValueConstraint, VolumeEffect,
+    response::radiation::GeneralizedEquivalentUniformDose,
+};
+use coeus_autograd::{Var, is_grad_enabled};
 use coeus_core::{CpuAddressableStorage, CpuAddressableStorageMut};
 use coeus_ops::BackendOps;
 use coeus_tensor::Tensor;
 
 use crate::{AutodiffResponseError, DoseConstraint};
 
+mod arithmetic;
+mod node;
+
+use arithmetic::CpuDoseMath;
+use node::EquivalentDoseNode;
+
 /// Build the stabilized generalized equivalent uniform dose law on a Coeus tape.
 ///
-/// The returned variable represents
+/// Uses the shared Asclepius power mean and records one Coeus node with its
+/// analytical vector–Jacobian product. The node borrows CPU-addressable
+/// samples for evaluation, retains the input variable through Coeus
+/// ownership, and accumulates into the existing gradient buffer. Dose-sized
+/// intermediate tensors are unnecessary.
 ///
-/// `s * mean((D / s)^a)^(1/a)`,
+/// The reference scale is detached. With `l_i = log(D_i/s)` and
+/// `L = log(mean(exp(a l_i)))`, the partial on positive doses is
+/// `exp((a-1) l_i + L/a - L)/N`. Holding `s` fixed gives the derivative
+/// because the scaled power mean is independent of the choice of `s`.
+/// At zero doses the node uses the one-sided or undefined derivative
+/// documented by the core evaluation.
 ///
-/// where `s` is the maximum dose for positive `a` and the minimum dose for
-/// negative `a`. This is algebraically equal to the Asclepius power mean while
-/// reducing avoidable intermediate overflow. `s` is a detached scalar:
-/// differentiating while holding it constant is exact because the expression
-/// is independent of every positive choice of `s`.
+/// # Panics
 ///
-/// The operation borrows the tensor and its CPU-addressable storage. It adds
-/// only Coeus graph nodes and a scalar constant; it does not copy the dose
-/// observation.
+/// Panics if the input tensor is non-contiguous, as required by Coeus's
+/// borrowed slice access.
+///
+////// # Errors
 ///
 /// # Errors
 ///
 /// Returns [`AutodiffResponseError::EmptyObservation`] for an empty tensor,
 /// [`AutodiffResponseError::InvalidDose`] for non-finite or negative doses, or
-/// for a zero dose with a negative volume-effect exponent, and
-/// [`AutodiffResponseError::Backend`] when the Coeus backend fails while
-/// building the graph.
+/// for a zero dose with a negative volume-effect exponent. Returns
+/// [`AutodiffResponseError::Evaluation`] for an indeterminate law result or
+/// [`AutodiffResponseError::Backend`] for Coeus storage errors.
 ///
 /// # Examples
 ///
@@ -60,60 +78,46 @@ where
     B: BackendOps<f64> + Default,
     B::DeviceBuffer<f64>: CpuAddressableStorage<f64> + CpuAddressableStorageMut<f64>,
 {
-    let values = doses.tensor.as_slice();
-    let (&first, remainder) = values
-        .split_first()
-        .ok_or(AutodiffResponseError::EmptyObservation)?;
-    let exponent = volume_effect.get();
-
-    validate_dose(0, first, exponent)?;
-    let mut scale = first;
-    for (offset, &dose) in remainder.iter().enumerate() {
-        let index = offset + 1;
-        validate_dose(index, dose, exponent)?;
-        scale = if exponent.is_sign_positive() {
-            scale.max(dose)
-        } else {
-            scale.min(dose)
-        };
-    }
-
-    // A positive exponent admits an all-zero observation. Unit scaling avoids
-    // division by zero while preserving the exact zero result.
-    if scale == 0.0 {
-        scale = 1.0;
-    }
-
+    let evaluation = GeneralizedEquivalentUniformDose::new(volume_effect)
+        .evaluate_mapped(
+            doses.tensor.as_slice(),
+            |&value| AbsorbedDose::from_base(value),
+            CpuDoseMath,
+        )
+        .map_err(map_evaluation_error)?;
     let backend = B::default();
-    let scale = Var::new(Tensor::from_slice_on([1], &[scale], &backend)?, false)?;
-    let normalized = div(doses, &scale)?;
-    let powered = pow(&normalized, exponent)?;
-    let mean_power = mean(&powered)?;
-    Ok(mul(&scale, &pow(&mean_power, exponent.recip())?)?)
+    let tensor = Tensor::from_slice_on([1], &[evaluation.dose().into_base()], &backend)?;
+    let mut output = Var::new(tensor, is_grad_enabled() && doses.grad.is_some())?;
+    if let Some(gradient) = &output.grad {
+        // Coeus's runtime tape erases operation types between nodes. The
+        // evaluation and per-element adjoint remain statically specialized.
+        output.creator = Some(Arc::new(EquivalentDoseNode {
+            input: doses.clone(),
+            output_gradient: Arc::clone(gradient),
+            evaluation,
+        }));
+    }
+    Ok(output)
 }
 
-fn validate_dose<E>(
-    index: usize,
-    dose: f64,
-    exponent: f64,
-) -> Result<(), AutodiffResponseError<E>> {
-    let constraint = if !dose.is_finite() {
-        Some(DoseConstraint::Finite)
-    } else if dose < 0.0 {
-        Some(DoseConstraint::NonNegative)
-    } else if exponent.is_sign_negative() && dose == 0.0 {
-        Some(DoseConstraint::PositiveForNegativeExponent)
-    } else {
-        None
-    };
-
-    if let Some(constraint) = constraint {
-        Err(AutodiffResponseError::InvalidDose {
-            index,
-            value: dose,
-            constraint,
-        })
-    } else {
-        Ok(())
+fn map_evaluation_error<E>(error: ResponseError<f64>) -> AutodiffResponseError<E> {
+    match error {
+        ResponseError::EmptyObservation => AutodiffResponseError::EmptyObservation,
+        ResponseError::InvalidObservation { index, source } => {
+            let value = *source.value();
+            let constraint = if !value.is_finite() {
+                DoseConstraint::Finite
+            } else if source.constraint() == ValueConstraint::FinitePositive {
+                DoseConstraint::PositiveForNegativeExponent
+            } else {
+                DoseConstraint::NonNegative
+            };
+            AutodiffResponseError::InvalidDose {
+                index,
+                value,
+                constraint,
+            }
+        }
+        other => AutodiffResponseError::Evaluation(other),
     }
 }
