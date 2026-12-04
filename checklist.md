@@ -1,5 +1,8 @@
 # Asclepius execution checklist
 
+[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
+
+
 ## Stable release checklist
 
 Basis `49794f842d79`, representative manifest `asclepius 0.5.0`. Target 1.0.0. [Backlog item](backlog.md#asclepius-stable-qualification).
