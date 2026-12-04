@@ -11,7 +11,10 @@ use crate::{
     },
 };
 
-use super::{TemperatureHistory, UniformTemperatureObservation};
+use super::{
+    TemperatureHistory, UniformTemperatureObservation,
+    integration::{self, ThermalIncrement},
+};
 
 /// Cumulative equivalent minutes at 43 degrees Celsius.
 ///
@@ -99,7 +102,9 @@ impl<T: RealField + UnitScalar> Cem43<T> {
         temperature: ThermodynamicTemperature<T>,
     ) -> Result<Dimensionless<T>, ResponseError<T>> {
         validation::positive(ValueKind::Temperature, *temperature.as_base())?;
-        self.rate_validated(temperature)
+        let rate = self.rate_validated(temperature);
+        integration::finite(rate.into_base(), ValueKind::EquivalentExposure)
+            .map(Dimensionless::from_base)
     }
 
     /// Evaluate one uniform-step exposure increment.
@@ -128,9 +133,7 @@ impl<T: RealField + UnitScalar> Cem43<T> {
         temperature: ThermodynamicTemperature<T>,
         step: Time<T>,
     ) -> Result<EquivalentExposure<T>, ResponseError<T>> {
-        validation::positive(ValueKind::Temperature, *temperature.as_base())?;
-        validation::positive(ValueKind::TimeStep, *step.as_base())?;
-        self.increment_validated(temperature, step)
+        integration::increment(self, temperature, step)
     }
 
     /// Evaluate any supported uniform temperature observation.
@@ -149,10 +152,12 @@ impl<T: RealField + UnitScalar> Cem43<T> {
     where
         O: UniformTemperatureObservation<T>,
     {
-        self.integrate(observation, &mut DiscardExposure)
+        integration::evaluate(self, observation)
     }
 
     /// Evaluate cumulative equivalent exposure into caller-owned storage.
+    ///
+    /// On a sample or arithmetic error, only completed prefixes are written.
     ///
     /// # Errors
     ///
@@ -166,67 +171,13 @@ impl<T: RealField + UnitScalar> Cem43<T> {
     where
         O: UniformTemperatureObservation<T>,
     {
-        if output.len() != history.len() {
-            return Err(ResponseError::OutputLength {
-                expected: history.len(),
-                actual: output.len(),
-            });
-        }
-        let mut sink = ExposureSlice(output);
-        self.integrate(history, &mut sink)?;
-        Ok(())
+        integration::cumulative_into(self, history, output)
     }
 
-    fn integrate<O, S>(
-        &self,
-        history: O,
-        sink: &mut S,
-    ) -> Result<EquivalentExposure<T>, ResponseError<T>>
-    where
-        O: UniformTemperatureObservation<T>,
-        S: ExposureSink<T>,
-    {
-        if history.is_empty() {
-            return Err(ResponseError::EmptyObservation);
-        }
-
-        let step = history.step();
-        let mut accumulated = Time::from_base(<T as NumericElement>::ZERO);
-        for (index, temperature) in history.into_samples().enumerate() {
-            validation::positive(ValueKind::Temperature, *temperature.as_base())
-                .map_err(|source| ResponseError::InvalidObservation { index, source })?;
-            accumulated += self.increment_validated(temperature, step)?.get();
-            if !accumulated.as_base().is_finite() {
-                return Err(ResponseError::NonFiniteResult {
-                    kind: ValueKind::EquivalentExposure,
-                    value: *accumulated.as_base(),
-                });
-            }
-            let exposure = EquivalentExposure::new(accumulated)?;
-            sink.write(index, exposure);
-        }
-        EquivalentExposure::new(accumulated).map_err(ResponseError::from)
-    }
-
-    fn increment_validated(
-        &self,
-        temperature: ThermodynamicTemperature<T>,
-        step: Time<T>,
-    ) -> Result<EquivalentExposure<T>, ResponseError<T>> {
-        let increment = step * self.rate_validated(temperature)?;
-        if !increment.as_base().is_finite() {
-            return Err(ResponseError::NonFiniteResult {
-                kind: ValueKind::EquivalentExposure,
-                value: *increment.as_base(),
-            });
-        }
-        EquivalentExposure::new(increment).map_err(ResponseError::from)
-    }
-
-    fn rate_validated(
-        &self,
-        temperature: ThermodynamicTemperature<T>,
-    ) -> Result<Dimensionless<T>, ResponseError<T>> {
+    // Keep one transcendental rate body per scalar across the iterator
+    // specializations. Inlining this boundary regresses binary64 throughput.
+    #[inline(never)]
+    fn rate_validated(&self, temperature: ThermodynamicTemperature<T>) -> Dimensionless<T> {
         let inverse_kelvin = ReciprocalTemperature::from_base(<T as NumericElement>::ONE);
         let factor = if temperature >= self.reference {
             self.at_or_above.get()
@@ -234,14 +185,23 @@ impl<T: RealField + UnitScalar> Cem43<T> {
             self.below.get()
         };
         let exponent: Dimensionless<T> = inverse_kelvin * (self.reference - temperature);
-        let rate = Dimensionless::from_base(factor.powf(exponent.into_base()));
-        if !rate.as_base().is_finite() {
-            return Err(ResponseError::NonFiniteResult {
-                kind: ValueKind::EquivalentExposure,
-                value: *rate.as_base(),
-            });
-        }
-        Ok(rate)
+        Dimensionless::from_base(factor.powf(exponent.into_base()))
+    }
+}
+
+impl<T: RealField + UnitScalar> ThermalIncrement<T> for Cem43<T> {
+    type Output = EquivalentExposure<T>;
+
+    const KIND: ValueKind = ValueKind::EquivalentExposure;
+
+    #[inline]
+    fn increment_at(&self, temperature: ThermodynamicTemperature<T>, step: Time<T>) -> T {
+        (step * self.rate_validated(temperature)).into_base()
+    }
+
+    #[inline]
+    fn from_validated(value: T) -> Self::Output {
+        EquivalentExposure::from_validated(Time::from_base(value))
     }
 }
 
@@ -261,26 +221,6 @@ impl<T: RealField + UnitScalar> BiologicalResponse<T> for Cem43<T> {
     where
         T: 'a,
     {
-        self.integrate(observation, &mut DiscardExposure)
-    }
-}
-
-trait ExposureSink<T> {
-    fn write(&mut self, index: usize, exposure: EquivalentExposure<T>);
-}
-
-struct DiscardExposure;
-
-impl<T> ExposureSink<T> for DiscardExposure {
-    #[inline]
-    fn write(&mut self, _index: usize, _exposure: EquivalentExposure<T>) {}
-}
-
-struct ExposureSlice<'output, T>(&'output mut [EquivalentExposure<T>]);
-
-impl<T: Copy> ExposureSink<T> for ExposureSlice<'_, T> {
-    #[inline]
-    fn write(&mut self, index: usize, exposure: EquivalentExposure<T>) {
-        self.0[index] = exposure;
+        self.evaluate_uniform(observation)
     }
 }

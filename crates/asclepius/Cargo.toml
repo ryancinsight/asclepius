@@ -28,3 +28,7 @@ std = ["aequitas/std", "eunomia/std"]
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "thermal_history"
+harness = false

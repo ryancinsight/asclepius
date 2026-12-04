@@ -3,72 +3,121 @@
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
 <a id="asclepius-stable-qualification"></a>
-## ASCLEPIUS-STABLE-QUALIFICATION — asclepius stable-release qualification [patch] — todo
-- priority: verification; milestone: M-law-oracles; basis: `49794f842d79`.
-- Outcome: Qualify the law core and Coeus adapter at their public scalar boundary. Follow the [release scope](docs/adr/0002-release-scope-1-0.md) and [milestone exits](backlog/milestones.md). The adapter boundary has changed: since #130 `asclepius-coeus` names Coeus 0.15 types, a break recorded in the [changelog](CHANGELOG.md). Both crates inherit `[workspace.package].version` and release as one cohort, so 0.5.1 is retired: the next workspace release is 0.6.0 (ASC-REL-009, blocked on release authority), then 1.0.0.
-- Acceptance and sequence: [stable-release checklist](checklist.md#stable-release-checklist).
+## ASCLEPIUS-STABLE-QUALIFICATION — Stabilize both published crates [major] — todo
 
-| ID | Outcome | Scope / non-goals | Acceptance oracle | Class | Status | Dependencies |
-| --- | --- | --- | --- | --- | --- | --- |
-| ASC-REL-008 | Publish the Asclepius law core through crates.io Trusted Publishing. | `asclepius`, standalone dependency sources, release workflow, and distribution docs. The Coeus adapter follows once its registry graph passes. | Repository-side exact-source package dry-run passes and the crates.io package identity is indexed; trusted-publishing-only configuration and the matching GitHub Release remain external release-authority actions. | patch | done; milestone: M-1.0 | Aequitas and Eunomia registry releases |
-| ASC-REL-009 | Release workspace version 0.6.0, which publishes `asclepius-coeus` 0.6.0 with the Coeus 0.15 break and moves `asclepius` to 0.6.0. | Version bump in `[workspace.package]`, which both crates inherit, plus tag and publication of both crates; no adapter or law source change. Re-open trigger: the user names the release. | Exact-source package dry-run passes for both crates; the entries under the top `## Unreleased` heading of CHANGELOG.md, the one above `## [0.5.0]`, move under a 0.6.0 heading; a fresh consumer on Coeus 0.15 checks the typed gEUD value and gradient. | major | blocked; milestone: M-1.0 | Release authority |
-| ASC-LOCK-022 | Lock one `leto` source. | `Cargo.lock` only: advance the `apollo` pin to a default-branch revision whose `apollo-fft` depends on registry `leto`, then regenerate outside the overlay with `scripts/lockfile.py --regenerate`; no manifest or source change. A lock regeneration that moved `apollo` from `aae8a6bd` to `5cc028dd` locked no git `leto`; whether Apollo's current default head still does is unverified. | `awk '/^name = "leto"$/{getline;getline;print}' Cargo.lock` prints two `source` lines at 990bafc and one after; `scripts/lockfile.py --check` and the `--locked` CI gates pass. | patch | todo; milestone: M-gates-docs | none |
-| ASC-LOCK-023 | Stop locking first-party packages from both a git and the registry source. | At 990bafc the lock carries 31 names from both a registry and a git source: `leto`, `leto-ops`, `melinoe`, `themis-topology`, five `hermes-simd*` crates, nine `mnemosyne-*` crates and thirteen `moirai-*` crates. The Coeus workspace manifest, at fbfbaaf and at head 68330531, requires registry `leto`, `leto-ops` and `themis-topology` and git `moirai-runtime`, `mnemosyne-memory` and `hermes-simd`; the source of the second `melinoe` copy is not attributed. Asclepius changes its lock only after Coeus does. | `python -I -c "import tomllib,collections as c;d=c.defaultdict(set);[d[p['name']].add(p.get('source','')[:3]) for p in tomllib.load(open('Cargo.lock','rb'))['package']];print(sum({'git','reg'}<=s for s in d.values()))"` prints 31 at 990bafc and a lower count after. | patch | blocked; milestone: M-gates-docs | Coeus workspace manifest names one source per first-party provider; re-open when its default head does |
-| ASC-DOC-024 | Attribute the entries of the second `## Unreleased` of CHANGELOG.md to the releases they shipped in. | CHANGELOG.md only; entry text unchanged. The lower heading already sits below `## 0.4.0` at tags `crate-asclepius-v0.4.0` and `asclepius-v0.5.0`, and its Leto 0.50.0, Moirai 0.12.0 and Coeus gEUD tape entries are in the file at `crate-asclepius-v0.4.0`, so they predate 0.5.0; which of v0.1.0 to v0.4.0 each entry belongs to is unverified. | `grep -c '^## Unreleased' CHANGELOG.md` prints 2 at 990bafc and 1 after, and each moved entry sits under the heading of the release whose tag contains its change. | patch | todo; milestone: M-gates-docs | none |
+- priority: verification; milestone: M-1.0; basis: [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c).
+- Qualify the `no_std + alloc` response-law core and the Coeus gEUD adapter as a single versioned workspace. Both crates are published at 0.5.0. The source workspace still declares 0.5.0 and has moved the adapter's public Coeus types from 0.14 to 0.16.
+- Release sequence — 0.6.0 → 1.0.0-alpha.1 → 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0. [Milestone dependencies](backlog/milestones.md) · [Execution checklist](checklist.md#stable-release-checklist) · [Release scope](docs/adr/0002-release-scope-1-0.md) · [Evidence](gap_audit.md#incremental-release-baseline).
 
-Asclepius 0.4.0 is published. The registry archive matches the merge
-revision, and a fresh consumer checks the typed response at its exact
-midpoint. [Release evidence](https://github.com/ryancinsight/asclepius/actions/runs/44652256475)
+## 0.6.0 — Numerical correctness and provider compatibility
 
-The Coeus adapter 0.4.0 [minor] is published. A clean registry consumer
-verifies the generalized equivalent uniform dose of 3 Gy and 4 Gy and its
-analytical gradient. [Release](https://github.com/ryancinsight/asclepius/releases/tag/asclepius-coeus-v0.4.0)
+## ASC-NUM-025 — Stabilize gEUD close to zero exponent [patch] — todo
 
-Repository-side preflight at provider head `db33cca` passes with `cargo publish
---manifest-path crates/asclepius/Cargo.toml --package asclepius --locked
---dry-run`: 35 files, 95.8 KiB, package verification successful. No registry
-publication or account-setting claim is inferred from the dry run.
+- priority: correctness; milestone: M-law-oracles; owner: law core and adapter.
+- Reproduce the confirmed cancellation in each crate. Establish one power-mean contract and use a numerically stable formulation in native precision. Verify positive and negative finite exponents, near-zero and adjacent representable exponents, equal and unequal doses, permitted zero doses, and large dose ratios. Verify tape value and derivative on the differentiable domain. Require an independent reference and an error bound tied to precision and conditioning. Keep the existing nonzero-exponent contract and record any necessary observable contract change for review.
 
-## ASC-VER-016 — Close CI verification gaps [patch] — in progress
+## ASC-VER-018 — Qualify the Coeus gradient contract at its boundaries [patch] — todo
 
-- **Milestone:** M-gates-docs.
+- priority: verification; milestone: M-law-oracles; owner: adapter; needs: ASC-NUM-025.
+- Retain the merged positive nonuniform gradient checks for Sequential and Moirai. Reconcile the derivative derivation and finite-difference error budget with the measured step and value error. Cover uniform and nonuniform values, both exponent signs, typed input errors, and the zero-dose derivative domain. If the error contract must change, classify it and obtain ADR sign-off before opening the implementation item.
 
-- **Owner:** Codex; branch `ci/asclepius-gates`.
-- **Scope:** `.github/workflows/ci.yml`, this backlog, and the provider
-  checklist.
-- **Non-goals:** law implementation, release publication, and the in-flight
-  executable book branch.
-- **Acceptance:** every cargo gate uses the committed lockfile; a pinned
-  `cargo-semver-checks` action compares against the change base; a job builds
-  the workspace at the declared Rust 1.95 MSRV; and Rustdoc runs with warnings
-  denied.
-- **Evidence:** YAML parses; standalone local verification passes with Rust
-  1.95 locked workspace check, Rust 1.97 format and warning-denied Clippy,
-  20/20 nextest tests, five doctest cases, and warning-denied Rustdoc. Exact-
-  head hosted CI remains required before closure.
-| ASC-P1-007 | Consolidate the provider source graph. | Remove revision-qualified Aequitas, Eunomia, and Coeus identities from both Asclepius packages; no API or biological-law changes. | Locked metadata resolves one Aequitas, one Eunomia, and one Coeus package family; format, Clippy, Nextest, doctest, and Rustdoc gates pass. | patch | done | Kwavers Hyperion migration |
-| ASC-P1-001 | Establish the biological-response foundation. | Aequitas-typed gEUD, TCP, NTCP, CEM43, Arrhenius, independent insults, tissue identity; no imaging, grids, solvers, catalogs, or clinical parameter claims. | ADR proof obligations; analytical, property, differential, layout, allocation, docs, and full package gates. | minor, arch | done: law core merged at `794f8c3` | Aequitas response quantities merged at `be3a1ac` |
-| ASC-P1-002 | Move the Coeus gEUD tape expression into an Asclepius adapter. | Autodiff expression only; Helios planning objectives remain Helios-owned. | Coeus value and analytical-gradient differential tests; standalone consumable dependency graph. | minor, arch | done: adapter passes against merged Coeus `85d1970a` | ASC-P1-001 |
-| ASC-P1-003 | Migrate Helios and delete response duplicates. | `helios-analysis` response laws and Coeus gEUD expression; DVH storage and planning objectives remain local. | Helios analysis/planning/simulation focused gates and no residual duplicate formula. | minor, arch | done: Helios `4ce96b1` contains direct adoption after 270/270 focused tests and hosted CI | ASC-P1-001, ASC-P1-002 |
-| ASC-P1-006 | Admit zero-allocation consumer temperature streams. | Exact-size lazy observations plus single-step increments; no Celsius unit ownership or consumer grid state. | Borrowed/streamed bitwise equality, single-step/history equality, allocation counter, invalid-domain tests, docs, and full package gates. | minor | done: streamed law core merged at `794f8c3` | ASC-P1-001 |
-| ASC-P1-004 | Migrate Kwavers and delete response duplicates. | CEM43, Arrhenius damage, independent insult composition; grids, workflows, and tissue catalogs remain local. | Kwavers physics/therapy/Python value-semantic gates and residue scan. | minor, arch | done: Kwavers PR 301 merged as `1cb01fe` with all first-party CI green | ASC-P1-001 |
-| ASC-P1-005 | Register Asclepius in Atlas. | Gitlink, stack map, roadmap graduation, ADR, changelog; no unrelated package changes. | Remote-default OID proof and Atlas structural audit. | patch, arch | done: Atlas `71cdc54` pins public Asclepius and records the provider boundary | ASC-P1-003, ASC-P1-004 |
+## ASC-REL-009 — Restore a registry-buildable 0.6.0 cohort [major] — blocked
 
-## Gap audit 2026-08-20
+- priority: correctness; milestone: M-law-oracles; owner: release maintainer and Coeus provider owner.
+- The adapter exposes Coeus 0.16 types on `main`. The four direct Coeus packages are indexed only through 0.15.0. Prep can proceed now. Registry qualification resumes when the required, non-yanked Coeus 0.16 packages and their transitive dependencies resolve from crates.io.
+- Require the adapter and direct Coeus callers to share the same Cargo package identity for public types. Qualify the two candidate archives in dependency order, update the adapter's sibling version alongside the workspace manifests and lockfile, and document migration from published Coeus 0.14 to the actual shipped version. Release sign-off covers the API break and the exact two-package workflow cohort before a version-bearing default-branch merge or other publishing trigger. Execute the [0.6.0 gates](checklist.md#060--execution).
 
-Static evidence audit at head `b660646`. No gate was executed; every item below
-cites a file and line.
+## ASC-DOC-024 — Reconcile changelog entries to release receipts [patch] — todo
 
-| ID | Outcome | Scope / non-goals | Acceptance oracle | Class | Status | Dependencies |
-| --- | --- | --- | --- | --- | --- | --- |
-| ASC-VER-011 | Exercise Arrhenius damage with published kinetic parameters. | One reference case in `tests/thermal_theorems.rs` using Henriques-Moritz or Pearce `A`/`Ea` values at a physiological absolute temperature; no change to the law. | The case asserts the damage integral against the closed-form `A exp(-Ea/(RT)) t` evaluated from the cited parameters, with the citation recorded at the assertion site. | patch | todo; milestone: M-law-oracles | ASC-DOC-012 |
-| ASC-VER-013 | Anchor gEUD against an independent published value. | One reference case in `tests/radiation_theorems.rs`; no change to `GeneralizedEquivalentUniformDose`. | The existing differential test (`tests/radiation_theorems.rs:83-97`) recomputes the same power mean and is not an independent oracle; a new case reproduces a worked gEUD value from Niemierko or AAPM TG-166 with a derived tolerance. | patch | todo; milestone: M-law-oracles | ASC-DOC-012 |
-| ASC-VER-018 | Cross-check the Coeus gEUD gradient with a finite-difference oracle and document the derivation. | `asclepius-coeus/tests/equivalent_uniform_dose.rs` plus a gradient theorem in ADR 0001 and the adapter Rustdoc; no adapter behaviour change. | A central-difference gradient over the fixture doses agrees with the tape gradient inside a step-size-derived bound, and the closed form currently hard-coded at `tests/equivalent_uniform_dose.rs:44-47` is stated and derived in the adapter Rustdoc. | patch | todo; milestone: M-law-oracles | none |
-| ASC-DOC-012 | Place the defining sources beside the invariants they ground. | Rustdoc on the five law types and the adapter; README source list stays. | `grep -rn "doi\|DOI\|PMID" crates` returns a locator for each of gEUD, TCP, NTCP, CEM43, and Arrhenius; it currently returns zero matches while README.md lists six defining sources. | patch | todo; milestone: M-law-oracles | none |
-| ASC-DOC-014 | Give the book chapters for the thermal, composition, and tissue boundary bullets. | `docs/book/SUMMARY.md` and new chapters; the in-flight book CI branch owns existing chapter edits. | SUMMARY.md covers all five README boundary bullets; it currently stops at gEUD and TCP/NTCP, and `docs/book/README.md` is a two-line stub. | patch | todo; milestone: M-gates-docs | book CI branch `ci/asclepius-book-test` lands |
-| ASC-VER-015 | Make the book code fragments executable so the `mdbook-test` gate is not vacuous. | The six `rust,ignore` fences at `docs/book/geud.md:34`, `docs/book/response_values.md:17,35`, `docs/book/tcp_ntcp.md:27,55`; no prose rewrite. | `mdbook test` compiles every Rust fence in the book; only the two `{{#include}}` example pages compile today, so the `mdbook-test: true` step added in `.github/workflows/book-pages.yml:22` cannot detect API drift in the prose. | patch | todo; milestone: M-gates-docs | book CI branch `ci/asclepius-book-test` lands |
-| ASC-VER-016 | Close the CI gate gaps the ADR verification section already claims. | `.github/workflows/ci.yml`; no change to the law crates. | Every cargo invocation carries `--locked`; a `cargo-semver-checks` step exists (ADR 0001 claims a semver gate but no workflow runs one); a job builds at the declared MSRV `1.95` (`Cargo.toml:7`, while `rust-toolchain.toml` pins `1.97.0`); `cargo doc` runs under `RUSTDOCFLAGS=-D warnings`. | patch | todo; milestone: M-gates-docs | none |
-| ASC-DOC-019 | Bring the README example under a compiled gate. | `crates/asclepius/src/lib.rs` crate docs and the README example block. | The README example compiles in CI. `grep -rn include_str crates` returns no matches, so the example in README.md is verified by no gate and can rot against the API. | patch | todo; milestone: M-gates-docs | none |
-| ASC-ARCH-017 | Decide and record the Coeus adapter scalar dimension. | `asclepius-coeus/src/response/radiation/equivalent_uniform_dose.rs`; an ADR revision if the fix is a documented restriction rather than a generalization. | The adapter is either generic over the scalar the way the law core is, or ADR 0001 records why Coeus fixes it. `generalized_equivalent_uniform_dose` takes `&Var<f64, B>` (`equivalent_uniform_dose.rs:52`) while the core monomorphizes over `T: eunomia::RealField`, so `f32` planning tapes are foreclosed. Confirm what Coeus scalars `Var` supports before choosing. | minor | todo; milestone: M-law-oracles | none |
-| ASC-SCOPE-021 | Settle whether fractionation response belongs in Asclepius. | An ADR 0001 revision or a new ADR recording the decision; no speculative implementation. | The linear-quadratic model with repair and repopulation, BED/EQD2, alpha-beta handling, and the Kutcher-Burman effective-volume reduction are each recorded as owned or explicitly out of scope. The README boundary claims none of them, yet it cites the Kutcher-Burman volume reduction as a defining source while `response/radiation/normal_complication.rs` implements only the uniform-dose Lyman sigmoid with no volume parameter. | minor, arch | todo; milestone: M-law-oracles | none |
-| ASC-PM-020 | Make the ADR index regeneration instruction resolvable in a standalone checkout. | `docs/adr/README.md` header, or a committed generator; the index rows stay generated. | The regeneration command named in the index header runs from an Asclepius clone. It currently reads `python scripts/adr-index.py generate` while the repository tracks no `scripts/` directory, so the path resolves only from the Atlas meta-repo. | patch | todo; milestone: M-gates-docs | Atlas ADR index tooling owner |
+- priority: tightening; milestone: M-law-oracles; owner: release maintainer.
+- Attribute the lower `Unreleased` entries using change commits and actual tag or registry archive reachability. Maintain one pending section and put the Coeus 0.14-to-0.16 migration, independent-insult correction, and delivered fixes into the 0.6.0 version commit. Update the README distribution versions and link the actual publish workflow.
+
+## 1.0.0-alpha.1 — Resolve public contracts and complete qualification coverage
+
+## ASC-ARCH-017 — Determine the stable adapter scalar and backend boundary [arch] — todo
+
+- priority: architecture; milestone: M-gates-docs; owner: adapter and Helios planning; needs: ASC-REL-009.
+- Coeus 0.16 exposes generic `Var<T, B>` and `BackendOps<T>`. Verify the complete released bounds for `div`, `pow`, `mean`, `mul`, CPU-addressable storage and reverse differentiation against the supported backend matrix. Decide whether to retain the qualified `f64` API or introduce a single native-precision generic API. Obtain ADR and design sign-off before opening implementation of any boundary change. If approved, migrate real callers, qualify values and gradients for each declared cell, and record the pre-1.0 migration. Finish the decision before beta.
+
+## ASC-SCOPE-021 — Record ownership of adjacent radiotherapy models [patch] — todo
+
+- priority: architecture; milestone: M-gates-docs; owner: law core and Helios analysis.
+- Record a 1.0 scope disposition for linear-quadratic model with repair and repopulation, BED/EQD2, alpha-beta parameters, fractionation, and the Kutcher–Burman volume reduction. Qualify the existing uniform-dose Lyman law. Any proposal to add families requires its own reviewed design, oracle, and consumer commitment.
+
+## ASC-DOC-012 — Cite primary references at the laws [patch] — todo
+
+- priority: tightening; milestone: M-gates-docs; owner: both crates.
+- Locate the model definition and validity assumptions for gEUD, TCP, NTCP, CEM43, and Arrhenius in each law's Rustdoc and cite the derivative basis in the adapter. Cite a DOI, PMID, or report section matching the equation and parameter conventions.
+
+## ASC-VER-011 — Anchor Arrhenius damage to published kinetics [patch] — todo
+
+- priority: verification; milestone: M-gates-docs; owner: law core; needs: ASC-DOC-012.
+- Use published kinetic parameters and a cited absolute temperature example. Check constant-temperature damage against `t A exp(-Ea/(R T))` with a rounding bound, and verify equivalent typed units. Preserve the separate small-damage and survival tests.
+
+## ASC-VER-013 — Anchor gEUD to a worked reference [patch] — todo
+
+- priority: verification; milestone: M-gates-docs; owner: law core; needs: ASC-DOC-012.
+- Reproduce a published worked value with the reference's dose weighting, exponent, and normalization conventions. Derive the allowed error from the source precision and evaluation precision. Preserve existing same-formula and analytical checks separately.
+
+## ASC-VER-027 — Establish exact performance and allocation baselines [patch] — todo
+
+- priority: verification; milestone: M-gates-docs; owner: both crates.
+- Measure representative borrowed radiation arrays, streamed and borrowed thermal histories, caller-owned cumulative outputs, and adapter forward/backward execution on Sequential and Moirai. Record input shape, scalar, compiler, platform, allocation counts and timing distributions. Preserve zero allocations for the promised core paths and borrowed dose validation. Budget adapter tape allocations and throughput from measured noise and workload cost before freezing the gate.
+
+## ASC-VER-016 — Run release compatibility and documentation gates for both crates [patch] — todo
+
+- priority: verification; milestone: M-gates-docs; owner: repository CI.
+- Preserve the delivered locked CI, MSRV and warning-denied Rustdoc. Establish exact-head `cargo-semver-checks` for both package surfaces using buildable published baselines. Ordinary PR CI names only the core and the reviewed head skipped SemVer. Run book and package checks as explicit promotion evidence even when path filters omit them.
+
+## ASC-DOC-014 — Complete the book's owned model coverage [patch] — todo
+
+- priority: tightening; milestone: M-gates-docs; owner: law core and adapter.
+- Add executable thermal, composition, tissue-contract and adapter chapters. Use public entry points and typed units. The book CI branch has landed, so work can proceed.
+
+## ASC-VER-015 — Make book snippets executable [patch] — todo
+
+- priority: verification; milestone: M-gates-docs; owner: repository documentation; needs: ASC-DOC-014.
+- Replace the five current `rust,ignore` fences with testable examples. Validate the rendered source, execute the snippets against the intended crate and check their values or typed failures.
+
+## ASC-DOC-019 — Compile and check the canonical README example [patch] — todo
+
+- priority: tightening; milestone: M-gates-docs; owner: law core.
+- Share the README example source with a Cargo-checked path and assert the computed gEUD and TCP. Verify it builds from the published archive.
+
+## ASC-LOCK-023 — Verify and consolidate first-party provider source identity [patch] — blocked
+
+- priority: architecture; milestone: M-gates-docs; owner: dependency maintainers and Asclepius.
+- The current workspace lock includes 29 names with both Git and registry sources. Trace each duplicated dependency with locked metadata and reverse trees. Consolidate upstream where types cross package seams. Reopen when a coherent Coeus/Apollo graph is available. By beta, require one identity per shared public type and either consolidate any private or development-only duplication or record its verified isolation and explicit disposition.
+
+## ASC-PM-020 — Make ADR index regeneration usable from a standalone checkout [patch] — todo
+
+- priority: tightening; milestone: M-gates-docs; owner: repository documentation and Atlas tooling.
+- Point to the canonical Atlas generator invocation and revision. Confirm the generate/check instructions and the hosted ADR index gate.
+
+## 1.0.0-beta.1, rc.1 and stable — Freeze, qualify and release
+
+## ASC-VER-028 — Qualify every supported downstream route [patch] — todo
+
+- priority: verification; milestone: M-beta; owner: Helios analysis/planning and Kwavers physics.
+- Start from their default manifests and consume the exact candidate packages on the matched Coeus and Aequitas graph. In Helios, check typed dose-to-response and a planning gradient via Coeus. In Kwavers, check borrowed or streamed temperature-to-CEM43/Arrhenius outputs and independent-insult composition. Use actual components and analytical values. Repeat on the RC archives and published stable versions.
+
+## ASC-REL-029 — Promote the frozen cohort to stable [major] — todo
+
+- priority: verification; milestone: M-1.0; owner: release maintainer and independent reviewer; needs: ASC-VER-028.
+- Freeze public signatures, types, features, MSRV, scalar/backend matrix, documented numerical/error contracts and provider requirements at beta. Evaluate both package API surfaces and apply the [exact-RC and final gates](checklist.md#100-rc1--closure). Publish core before adapter under release authority. Verify tag, checksum, registry dependency graph, clean consumers and Atlas qualification evidence for the exact published stable pair.
+
+## Delivered evidence
+
+| ID | Class | Evidence |
+| --- | --- | --- |
+| ASC-NUM-026 | [patch] | Arrhenius kill probability preserves small and subnormal values in native precision. |
+| ASC-PERF-030 | [patch] | Both thermal laws share one monomorphized history loop with one finiteness check per prefix. Differential, allocation and throughput evidence is in the [thermal audit](gap_audit.md#thermal-execution). |
+| ASC-REL-008 | [patch] | Core 0.4.0 and adapter 0.4.0 published and independently consumed. [Core](https://crates.io/crates/asclepius/0.4.0) · [Adapter](https://crates.io/crates/asclepius-coeus/0.4.0) |
+| ASC-P1-001 | [arch] | Response laws and ownership established. [ADR 0001](docs/adr/0001-biological-response-boundary.md) |
+| ASC-P1-002 | [arch] | Coeus gEUD adapter implemented and released. [Adapter](https://crates.io/crates/asclepius-coeus) |
+| ASC-P1-003 | [arch] | Helios adopted the response laws and adapter. [Helios adoption](https://github.com/ryancinsight/helios/commit/4ce96b1) |
+| ASC-P1-004 | [arch] | Kwavers adopted thermal response and composition. [Kwavers adoption](https://github.com/ryancinsight/kwavers/pull/301) |
+| ASC-P1-005 | [arch] | Atlas registered the Asclepius provider. [Atlas registration](https://github.com/ryancinsight/atlas/commit/71cdc54) |
+| ASC-P1-006 | [minor] | Borrowed and streamed temperature observations and increments share the integration kernel. [ADR 0001](docs/adr/0001-biological-response-boundary.md) |
+| ASC-P1-007 | [patch] | Historical provider consolidation delivered. Current source overlap is tracked by ASC-LOCK-023. |
+| ASC-LOCK-022 | [patch] | The reviewed lock has one registry source for `leto` and `leto-ops`. [Lock evidence](gap_audit.md#incremental-release-baseline) |
