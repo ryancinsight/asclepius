@@ -1,3 +1,4 @@
+use aequitas::systems::si::quantities::Dimensionless;
 use eunomia::RealField;
 
 use super::{InvalidValue, ValueKind, validation};
@@ -5,7 +6,7 @@ use super::{InvalidValue, ValueKind, validation};
 /// Validated finite non-zero generalized-mean volume-effect exponent.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 #[repr(transparent)]
-pub struct VolumeEffect<T>(T);
+pub struct VolumeEffect<T>(Dimensionless<T>);
 
 impl<T: RealField> VolumeEffect<T> {
     /// Validate a volume-effect exponent.
@@ -14,12 +15,28 @@ impl<T: RealField> VolumeEffect<T> {
     ///
     /// Returns [`InvalidValue`] when `value` is zero or non-finite.
     pub fn new(value: T) -> Result<Self, InvalidValue<T>> {
-        validation::non_zero(ValueKind::VolumeEffect, value).map(Self)
+        validation::non_zero(ValueKind::VolumeEffect, value)
+            .map(|valid| Self(Dimensionless::from_base(valid)))
+    }
+
+    /// Validate a volume-effect exponent from an Aequitas dimensionless quantity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `value` is zero or non-finite.
+    pub fn from_dimensionless(value: Dimensionless<T>) -> Result<Self, InvalidValue<T>> {
+        Self::new(value.into_base())
     }
 
     /// Return the exponent.
     #[must_use]
-    pub const fn get(self) -> T {
+    pub fn get(self) -> T {
+        self.0.into_base()
+    }
+
+    /// Return the Aequitas dimensionless quantity.
+    #[must_use]
+    pub const fn as_dimensionless(self) -> Dimensionless<T> {
         self.0
     }
 }
@@ -27,7 +44,7 @@ impl<T: RealField> VolumeEffect<T> {
 /// Validated finite positive Niemierko `gamma50` parameter.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 #[repr(transparent)]
-pub struct Gamma50<T>(T);
+pub struct Gamma50<T>(Dimensionless<T>);
 
 impl<T: RealField> Gamma50<T> {
     /// Validate a Niemierko `gamma50` parameter.
@@ -36,12 +53,28 @@ impl<T: RealField> Gamma50<T> {
     ///
     /// Returns [`InvalidValue`] when `value` is not finite and positive.
     pub fn new(value: T) -> Result<Self, InvalidValue<T>> {
-        validation::positive(ValueKind::Gamma50, value).map(Self)
+        validation::positive(ValueKind::Gamma50, value)
+            .map(|valid| Self(Dimensionless::from_base(valid)))
+    }
+
+    /// Validate a Niemierko `gamma50` parameter from an Aequitas dimensionless quantity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `value` is not finite and positive.
+    pub fn from_dimensionless(value: Dimensionless<T>) -> Result<Self, InvalidValue<T>> {
+        Self::new(value.into_base())
     }
 
     /// Return `gamma50`.
     #[must_use]
-    pub const fn get(self) -> T {
+    pub fn get(self) -> T {
+        self.0.into_base()
+    }
+
+    /// Return the Aequitas dimensionless quantity.
+    #[must_use]
+    pub const fn as_dimensionless(self) -> Dimensionless<T> {
         self.0
     }
 }
@@ -49,7 +82,7 @@ impl<T: RealField> Gamma50<T> {
 /// Validated finite positive Lyman normalized slope `m` parameter.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 #[repr(transparent)]
-pub struct LymanSlope<T>(T);
+pub struct LymanSlope<T>(Dimensionless<T>);
 
 impl<T: RealField> LymanSlope<T> {
     /// Validate a Lyman normalized slope `m` parameter.
@@ -58,12 +91,28 @@ impl<T: RealField> LymanSlope<T> {
     ///
     /// Returns [`InvalidValue`] when `value` is not finite and positive.
     pub fn new(value: T) -> Result<Self, InvalidValue<T>> {
-        validation::positive(ValueKind::LymanSlope, value).map(Self)
+        validation::positive(ValueKind::LymanSlope, value)
+            .map(|valid| Self(Dimensionless::from_base(valid)))
+    }
+
+    /// Validate a Lyman normalized slope `m` from an Aequitas dimensionless quantity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `value` is not finite and positive.
+    pub fn from_dimensionless(value: Dimensionless<T>) -> Result<Self, InvalidValue<T>> {
+        Self::new(value.into_base())
     }
 
     /// Return the normalized slope `m`.
     #[must_use]
-    pub const fn get(self) -> T {
+    pub fn get(self) -> T {
+        self.0.into_base()
+    }
+
+    /// Return the Aequitas dimensionless quantity.
+    #[must_use]
+    pub const fn as_dimensionless(self) -> Dimensionless<T> {
         self.0
     }
 }
@@ -71,7 +120,7 @@ impl<T: RealField> LymanSlope<T> {
 /// Validated finite CEM temperature-compensation factor in `(0, 1]`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 #[repr(transparent)]
-pub struct CompensationFactor<T>(T);
+pub struct CompensationFactor<T>(Dimensionless<T>);
 
 impl<T: RealField> CompensationFactor<T> {
     /// Validate a compensation factor.
@@ -80,16 +129,32 @@ impl<T: RealField> CompensationFactor<T> {
     ///
     /// Returns [`InvalidValue`] when `value` is non-finite or outside `(0, 1]`.
     pub fn new(value: T) -> Result<Self, InvalidValue<T>> {
-        validation::positive_unit_interval(ValueKind::CompensationFactor, value).map(Self)
+        validation::positive_unit_interval(ValueKind::CompensationFactor, value)
+            .map(|valid| Self(Dimensionless::from_base(valid)))
+    }
+
+    /// Validate a compensation factor from an Aequitas dimensionless quantity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `value` is non-finite or outside `(0, 1]`.
+    pub fn from_dimensionless(value: Dimensionless<T>) -> Result<Self, InvalidValue<T>> {
+        Self::new(value.into_base())
     }
 
     /// Return the factor.
     #[must_use]
-    pub const fn get(self) -> T {
+    pub fn get(self) -> T {
+        self.0.into_base()
+    }
+
+    /// Return the Aequitas dimensionless quantity.
+    #[must_use]
+    pub const fn as_dimensionless(self) -> Dimensionless<T> {
         self.0
     }
 
-    pub(crate) const fn from_validated(value: T) -> Self {
-        Self(value)
+    pub(crate) fn from_validated(value: T) -> Self {
+        Self(Dimensionless::from_base(value))
     }
 }

@@ -246,3 +246,49 @@ proptest::proptest! {
         proptest::prop_assert!(response <= maximum + rounding);
     }
 }
+
+#[test]
+fn signed_negative_zero_dose_and_midpoint_underflow_stay_well_defined() {
+    let midpoint = dose::<f64>(50.0);
+    let gamma50 = Gamma50::new(0.75).expect("positive gamma50");
+    let tcp = LogisticControlProbability::new(midpoint, gamma50).expect("positive midpoint");
+    let zero_tcp = tcp
+        .evaluate(AbsorbedDose::from_base(-0.0))
+        .expect("negative zero is non-negative")
+        .get();
+    assert_eq!(zero_tcp.to_bits(), 0.0_f64.to_bits());
+
+    let tiny_midpoint = dose::<f64>(1.0e-200);
+    let tiny_m = LymanSlope::new(1.0e-200).expect("positive Lyman slope");
+    let ntcp = LymanComplicationProbability::new(tiny_midpoint, tiny_m).expect("positive midpoint");
+    let midpoint_ntcp = ntcp
+        .evaluate(tiny_midpoint)
+        .expect("midpoint evaluation must not produce NaN")
+        .get();
+    assert_eq!(midpoint_ntcp.to_bits(), 0.5_f64.to_bits());
+}
+
+#[test]
+fn dimensionless_wrappers_and_unit_displays_preserve_contracts() {
+    use aequitas::systems::si::quantities::{Dimensionless, Time};
+    use asclepius::{EquivalentExposure, Probability, ValueKind};
+
+    let dim = Dimensionless::from_base(0.25_f64);
+    let prob = Probability::from_dimensionless(dim).expect("valid probability");
+    assert_eq!(
+        prob.as_dimensionless().into_base().to_bits(),
+        0.25_f64.to_bits()
+    );
+
+    let exposure = EquivalentExposure::from_cem43_minutes(2.5_f64).expect("valid minutes");
+    assert_eq!(exposure.get(), Time::from_base(150.0));
+    assert_eq!(exposure.in_cem43_minutes().to_bits(), 2.5_f64.to_bits());
+
+    let err = LogisticControlProbability::new(
+        AbsorbedDose::from_base(-1.0_f64),
+        Gamma50::new(2.0).expect("positive"),
+    )
+    .expect_err("negative midpoint");
+    assert_eq!(err.kind(), ValueKind::AbsorbedDose);
+    assert!(err.to_string().contains("Gy"));
+}

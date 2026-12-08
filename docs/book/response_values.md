@@ -24,17 +24,18 @@ assert!(Probability::<f64>::new(1.1).is_err());
 ## Volume effect and response parameters
 
 `VolumeEffect<T>` is a finite non-zero generalized-mean exponent. The sign
-carries the tissue model: positive exponents describe parallel architectures
-where gEUD approaches the mean, while negative exponents describe serial
-architectures where gEUD approaches the minimum dose. `Gamma50<T>` and
-`LymanSlope<T>` are distinct finite positive parameters for the TCP and NTCP
-models. The type distinction prevents passing Niemierko `gamma50` where Lyman
-`m` is required. Both reject their non-positive degenerate cases at
-construction:
+carries the tissue model: `a = 1` is the arithmetic mean (parallel organs),
+large positive `a` approaches the maximum dose (serial organs, where hot spots
+dominate), and negative `a` approaches the minimum dose (tumours, where cold
+spots limit control). `Gamma50<T>` and `LymanSlope<T>` are distinct finite
+positive parameters for the TCP and NTCP models. The type distinction prevents
+passing Niemierko `gamma50` where Lyman `m` is required. Both reject their
+non-positive degenerate cases at construction:
 
 ```rust,ignore
 let a_parallel = VolumeEffect::<f64>::new(1.0)?;   // parallel (mean-like)
-let a_serial = VolumeEffect::<f64>::new(-16.0)?;   // serial (min-like)
+let a_serial = VolumeEffect::<f64>::new(16.0)?;    // serial (max-like)
+let a_tumour = VolumeEffect::<f64>::new(-10.0)?;   // tumour (min-like)
 let gamma50 = Gamma50::<f64>::new(4.0)?;
 let m = LymanSlope::<f64>::new(0.15)?;
 assert!(VolumeEffect::<f64>::new(0.0).is_err());

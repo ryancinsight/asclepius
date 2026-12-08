@@ -99,8 +99,11 @@ impl<T: RealField> BiologicalResponse<T> for LymanComplicationProbability<T> {
         let dose = validation::non_negative_dose(observation)?;
         let midpoint = *self.midpoint.as_base();
         let half = T::from_f64(0.5);
+        if dose == midpoint {
+            return Ok(Probability::from_validated(half));
+        }
         let inverse_sqrt_two = T::from_f64(core::f64::consts::FRAC_1_SQRT_2);
-        let normalized = (dose - midpoint) / (self.m.get() * midpoint);
+        let normalized = ((dose - midpoint) / midpoint) / self.m.get();
         Probability::new(half * (-normalized * inverse_sqrt_two).erfc())
             .map_err(ResponseError::from)
     }

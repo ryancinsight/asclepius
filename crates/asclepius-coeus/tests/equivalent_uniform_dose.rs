@@ -412,13 +412,36 @@ fn zero_dose_boundaries_use_right_derivatives_where_defined() {
             });
             tracing::info_span!("assert").in_scope(|| {
                 let (expected, derivative): (f64, f64) = match exponent.total_cmp(&1.0) {
-                    core::cmp::Ordering::Less => (1.0, f64::INFINITY),
+                    core::cmp::Ordering::Less => (1.0, 0.0),
                     core::cmp::Ordering::Equal => (2.0, 0.5),
                     core::cmp::Ordering::Greater => (8.0_f64.sqrt(), 0.0),
                 };
                 assert!((value - expected).abs() <= 8.0 * f64::EPSILON * expected);
                 assert_eq!(derivative_at_zero.to_bits(), derivative.to_bits());
             });
+        }
+    });
+}
+
+#[test]
+fn zero_upstream_seed_and_all_zero_doses_produce_finite_zero_gradients() {
+    trace(|| {
+        for &(doses, exponent, seed) in &[
+            (&[0.0, 10.0, 20.0][..], 0.5, 0.0),
+            (&[0.0, 0.0, 0.0][..], 2.0, 1.0),
+            (&[0.0, 0.0, 0.0][..], 0.5, 1.0),
+        ] {
+            let variable = fixture_var::<SequentialBackend>(doses, true);
+            let volume = VolumeEffect::new(exponent).expect("positive exponent");
+            let response =
+                generalized_equivalent_uniform_dose(&variable, volume).expect("non-negative doses");
+            response
+                .backward_with_seed(Tensor::from_slice([1], &[seed]).expect("scalar seed"))
+                .expect("backward succeeds");
+            let gradient = variable.grad().expect("tracked input");
+            for &entry in gradient.as_slice() {
+                assert_eq!(entry.to_bits(), 0.0_f64.to_bits());
+            }
         }
     });
 }

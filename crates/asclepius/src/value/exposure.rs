@@ -40,4 +40,22 @@ impl<T: RealField> EquivalentExposure<T> {
     pub const fn get(self) -> Time<T> {
         self.0
     }
+
+    /// Return the equivalent exposure in CEM43 minutes (`s / 60`).
+    #[must_use]
+    pub fn in_cem43_minutes(self) -> T {
+        self.0.into_base() / T::from_f64(60.0)
+    }
+
+    /// Validate and construct an equivalent exposure from CEM43 minutes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `minutes` is negative or non-finite, or
+    /// overflows SI base seconds.
+    pub fn from_cem43_minutes(minutes: T) -> Result<Self, InvalidValue<T>> {
+        let valid_minutes = validation::non_negative(ValueKind::EquivalentExposure, minutes)?;
+        let seconds = valid_minutes * T::from_f64(60.0);
+        Self::new(Time::from_base(seconds))
+    }
 }

@@ -84,13 +84,42 @@ impl<T> InvalidValue<T> {
     }
 }
 
+impl ValueKind {
+    /// Return the SI base unit symbol for dimensioned kinds, or `None` for
+    /// dimensionless quantities.
+    #[must_use]
+    pub const fn base_unit(self) -> Option<&'static str> {
+        match self {
+            Self::AbsorbedDose => Some("Gy"),
+            Self::FrequencyFactor => Some("1/s"),
+            Self::ActivationEnergy => Some("J/mol"),
+            Self::GasConstant => Some("J/(mol*K)"),
+            Self::TimeStep | Self::EquivalentExposure => Some("s"),
+            Self::Temperature => Some("K"),
+            Self::Probability
+            | Self::DamageIntegral
+            | Self::VolumeEffect
+            | Self::Gamma50
+            | Self::LymanSlope
+            | Self::CompensationFactor => None,
+        }
+    }
+}
+
 impl<T: fmt::Display> fmt::Display for InvalidValue<T> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "{:?} value {} violates {:?}",
-            self.kind, self.value, self.constraint
-        )
+        match self.kind.base_unit() {
+            Some(unit) => write!(
+                formatter,
+                "{:?} value {} {} violates {:?}",
+                self.kind, self.value, unit, self.constraint
+            ),
+            None => write!(
+                formatter,
+                "{:?} value {} violates {:?}",
+                self.kind, self.value, self.constraint
+            ),
+        }
     }
 }
 
@@ -157,12 +186,16 @@ impl<T: fmt::Display> fmt::Display for ResponseError<T> {
                 formatter,
                 "output length {actual} does not match observation length {expected}"
             ),
-            Self::NonFiniteResult { kind, value } => {
-                write!(
+            Self::NonFiniteResult { kind, value } => match kind.base_unit() {
+                Some(unit) => write!(
+                    formatter,
+                    "{kind:?} evaluation produced non-finite value {value} {unit}"
+                ),
+                None => write!(
                     formatter,
                     "{kind:?} evaluation produced non-finite value {value}"
-                )
-            }
+                ),
+            },
         }
     }
 }

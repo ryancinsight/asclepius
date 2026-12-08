@@ -55,12 +55,17 @@ where
 
         target.make_contiguous_on(&B::default())?;
         let seed = gradient.as_slice()[0];
+        if seed == 0.0 {
+            return Ok(());
+        }
         for (destination, &dose) in target
             .as_mut_slice()?
             .iter_mut()
             .zip(observation.as_slice())
         {
-            *destination += seed * self.evaluation.partial(AbsorbedDose::from_base(dose));
+            let partial = self.evaluation.partial(AbsorbedDose::from_base(dose));
+            let contribution = if partial.is_finite() { partial } else { 0.0 };
+            *destination += seed * contribution;
         }
         Ok(())
     }
