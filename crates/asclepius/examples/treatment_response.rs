@@ -38,6 +38,6 @@ fn main() {
         "gEUD={:.3} Gy, TCP={:.5}, CEM43={:.3} min",
         geud.in_unit::<Gray>(),
         control.get(),
-        exposure.get().in_unit::<Second>() / 60.0
+        exposure.in_cem43_minutes()
     );
 }

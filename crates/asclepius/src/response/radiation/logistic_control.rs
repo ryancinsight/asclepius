@@ -97,6 +97,10 @@ impl<T: RealField> BiologicalResponse<T> for LogisticControlProbability<T> {
         T: 'a,
     {
         let dose = validation::non_negative_dose(observation)?;
+        let zero = <T as NumericElement>::ZERO;
+        if dose == zero {
+            return Ok(Probability::from_validated(zero));
+        }
         let one = <T as NumericElement>::ONE;
         let four = T::from_f64(4.0);
         let ratio = (*self.midpoint.as_base() / dose).powf(four * self.gamma50.get());

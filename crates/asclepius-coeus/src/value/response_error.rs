@@ -1,5 +1,7 @@
 use core::fmt;
 
+use aequitas::systems::si::quantities::AbsorbedDose;
+
 /// Constraint violated by a raw dose tensor element.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -49,6 +51,18 @@ pub enum AutodiffResponseError<E = coeus_core::BackendError> {
     Backend(E),
 }
 
+impl<E> AutodiffResponseError<E> {
+    /// Return the invalid absorbed dose as a typed Aequitas quantity when
+    /// `self` is [`AutodiffResponseError::InvalidDose`].
+    #[must_use]
+    pub fn dose(&self) -> Option<AbsorbedDose<f64>> {
+        match self {
+            Self::InvalidDose { value, .. } => Some(AbsorbedDose::from_base(*value)),
+            _ => None,
+        }
+    }
+}
+
 impl<E> From<E> for AutodiffResponseError<E> {
     fn from(error: E) -> Self {
         Self::Backend(error)
@@ -65,7 +79,7 @@ impl<E: fmt::Display> fmt::Display for AutodiffResponseError<E> {
                 constraint,
             } => write!(
                 formatter,
-                "dose at logical index {index} is {value} but must be {constraint}"
+                "dose at logical index {index} is {value} Gy but must be {constraint}"
             ),
             Self::Evaluation(error) => write!(formatter, "gEUD evaluation failed: {error}"),
             Self::Backend(error) => write!(formatter, "coeus backend failure: {error}"),

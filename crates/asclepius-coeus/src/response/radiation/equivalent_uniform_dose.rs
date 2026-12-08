@@ -21,24 +21,25 @@ use node::EquivalentDoseNode;
 /// Build the stabilized generalized equivalent uniform dose law on a Coeus tape.
 ///
 /// Uses the shared Asclepius power mean and records one Coeus node with its
-/// analytical vector–Jacobian product. The node borrows CPU-addressable
-/// samples for evaluation, retains the input variable through Coeus
-/// ownership, and accumulates into the existing gradient buffer. Dose-sized
-/// intermediate tensors are unnecessary.
+/// analytical vector–Jacobian product. `doses` are interpreted in SI base units
+/// (Gray, `Gy`), and the returned scalar variable holds gEUD in Gray (`Gy`).
+/// The node borrows CPU-addressable samples for evaluation, retains the input
+/// variable through Coeus ownership, and accumulates into the existing gradient
+/// buffer. Dose-sized intermediate tensors are unnecessary.
 ///
 /// The reference scale is detached. With `l_i = log(D_i/s)` and
 /// `L = log(mean(exp(a l_i)))`, the partial on positive doses is
 /// `exp((a-1) l_i + L/a - L)/N`. Holding `s` fixed gives the derivative
 /// because the scaled power mean is independent of the choice of `s`.
-/// At zero doses the node uses the one-sided or undefined derivative
-/// documented by the core evaluation.
+/// For reverse-mode stability, a zero upstream seed skips accumulation
+/// without forming `0 * inf` or `0 * NaN`, and non-finite one-sided or
+/// undefined zero-dose partials (`0 < a < 1` at `D_i = 0`, or all-zero doses
+/// with `a != 1`) are mapped to the finite subgradient `0.0`.
 ///
 /// # Panics
 ///
 /// Panics if the input tensor is non-contiguous, as required by Coeus's
 /// borrowed slice access.
-///
-////// # Errors
 ///
 /// # Errors
 ///

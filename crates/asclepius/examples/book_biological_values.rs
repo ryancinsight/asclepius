@@ -35,13 +35,15 @@ fn main() {
 
     // ── VolumeEffect exponent: finite, non-zero ──
     let a_parallel = VolumeEffect::<f64>::new(1.0).expect("parallel model");
-    let a_serial = VolumeEffect::<f64>::new(-16.0).expect("serial model");
-    let a_poisson = VolumeEffect::<f64>::new(0.01).expect("near-Poisson");
+    let a_serial = VolumeEffect::<f64>::new(16.0).expect("serial model");
+    let a_tumour = VolumeEffect::<f64>::new(-10.0).expect("tumour model");
+    let a_geometric = VolumeEffect::<f64>::new(0.01).expect("near-geometric mean");
     println!(
-        "a(parallel)={}, a(serial)={}, a(Poisson)={}",
+        "a(parallel)={}, a(serial)={}, a(tumour)={}, a(near-geometric)={}",
         a_parallel.get(),
         a_serial.get(),
-        a_poisson.get()
+        a_tumour.get(),
+        a_geometric.get()
     );
 
     assert!(
