@@ -14,6 +14,9 @@ case uses three independent square roots and a relative budget of 512
 epsilon for log magnitudes below 1024 and slope 1/8. Tiny positive
 responses rounded to zero produce a typed error.
 
+The first PR run rejected the yanked 1.0.229 Serde family. Updating only
+serde, serde_core and serde_derive to 1.0.230 cleared cargo deny locally.
+
 The 0.6.0 source cohort differs from the 0.5.0 release allowlist. The
 [planner](https://github.com/ryancinsight/asclepius/actions/runs/48731578432)
 stops before publication. Coeus 0.16 registry qualification and release

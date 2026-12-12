@@ -1,6 +1,6 @@
 # ADR 0003: Evaluate bounded direct concentration response in Asclepius
 
-- Status: Proposed
+- Status: Accepted
 - Change class: minor
 - Date: 2026-12-09
 

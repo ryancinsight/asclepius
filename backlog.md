@@ -6,7 +6,7 @@
 ## ASCLEPIUS-STABLE-QUALIFICATION — Stabilize both published crates [major] — todo
 
 - priority: verification; milestone: M-1.0; basis: [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/cac42d485adaa9ebe0ff3f6fa3302325b1b035b2).
-- Qualify the `no_std + alloc` response-law core and the Coeus gEUD adapter as a single versioned workspace. Both crates are published at 0.5.0. The source workspace still declares 0.5.0 and has moved the adapter's public Coeus types from 0.14 to 0.16.
+- Qualify the `no_std + alloc` response-law core and the Coeus gEUD adapter as a single versioned workspace. Both crates are published at 0.5.0. The source workspace declares 0.6.0 and has moved the adapter's public Coeus types from 0.14 to 0.16.
 - Release sequence — 0.6.0 → 1.0.0-alpha.1 → 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0. [Milestone dependencies](backlog/milestones.md) · [Execution checklist](checklist.md#stable-release-checklist) · [Release scope](docs/adr/0002-release-scope-1-0.md) · [Evidence](gap_audit.md#incremental-release-baseline).
 
 ## 0.6.0 — Numerical correctness and provider compatibility

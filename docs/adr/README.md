@@ -11,4 +11,4 @@
 | --- | ----- | ------ |
 | [0001](0001-biological-response-boundary.md) | Own shared biological response in Asclepius | Accepted |
 | [0002](0002-release-scope-1-0.md) | Asclepius release scope for 1.0 | Accepted |
-| [0003](0003-direct-response.md) | Evaluate bounded direct concentration response in Asclepius | Proposed |
+| [0003](0003-direct-response.md) | Evaluate bounded direct concentration response in Asclepius | Accepted |

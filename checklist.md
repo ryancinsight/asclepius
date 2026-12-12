@@ -12,7 +12,7 @@ Execution basis [reviewed default commit](https://github.com/ryancinsight/asclep
 
 - [x] [minor] Evaluate bounded direct concentration responses and check
   native-precision limits and exact power ratios in direct_response.
-- [ ] [minor] Confirm the provider ownership decision in ADR 0003 before promotion.
+- [x] [minor] Confirm the provider ownership decision in ADR 0003 before promotion.
 
 - [x] [patch] Record exact default revision, published package identities, provider sources, hosted checks, and observed correctness failures. [Audit](gap_audit.md#incremental-release-baseline)
 - [x] [patch] ASC-NUM-025 — Both scalar precisions and both Coeus backends pass near-zero and adjacent-exponent regressions. Cover finite extremes, allowed zeros, and normalized power weights.
