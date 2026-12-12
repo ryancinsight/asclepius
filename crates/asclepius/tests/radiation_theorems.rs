@@ -283,6 +283,11 @@ fn dimensionless_wrappers_and_unit_displays_preserve_contracts() {
     let exposure = EquivalentExposure::from_cem43_minutes(2.5_f64).expect("valid minutes");
     assert_eq!(exposure.get(), Time::from_base(150.0));
     assert_eq!(exposure.in_cem43_minutes().to_bits(), 2.5_f64.to_bits());
+    // #146: a negative minute count is reported in the unit the kind names.
+    let err = EquivalentExposure::from_cem43_minutes(-2.5_f64).expect_err("negative minutes");
+    assert_eq!(err.kind(), ValueKind::EquivalentExposure);
+    assert_eq!(err.value().to_bits(), (-150.0_f64).to_bits());
+    assert!(err.to_string().contains("-150 s"), "{err}");
 
     let err = LogisticControlProbability::new(
         AbsorbedDose::from_base(-1.0_f64),

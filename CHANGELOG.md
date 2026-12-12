@@ -26,6 +26,10 @@ All externally observable changes are recorded here.
 
 ### Fixed
 
+- [patch] `EquivalentExposure::from_cem43_minutes` reports a rejected value
+  in seconds, the unit its kind names (`-2.5` minutes was shown as
+  `-2.5 s`). Both minute conversions take the factor from aequitas'
+  `Minute` unit (#146).
 - [patch] Accumulate CEM43 and Arrhenius histories with the blocked
   compensated sum that gEUD uses, now one shared accumulator. A binary32
   hour at 43 C in 0.1 ms steps returned 2048 s (34.1 CEM43 min) because the
