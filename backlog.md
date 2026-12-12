@@ -6,10 +6,14 @@
 ## ASCLEPIUS-STABLE-QUALIFICATION — Stabilize both published crates [major] — todo
 
 - priority: verification; milestone: M-1.0; basis: [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/cac42d485adaa9ebe0ff3f6fa3302325b1b035b2).
-- Qualify the `no_std + alloc` response-law core and the Coeus gEUD adapter as a single versioned workspace. Both crates are published at 0.5.0. The source workspace still declares 0.5.0 and has moved the adapter's public Coeus types from 0.14 to 0.16.
+- Qualify the `no_std + alloc` response-law core and the Coeus gEUD adapter as a single versioned workspace. Both crates are published at 0.5.0. The source workspace declares 0.6.0 and has moved the adapter's public Coeus types from 0.14 to 0.16.
 - Release sequence — 0.6.0 → 1.0.0-alpha.1 → 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0. [Milestone dependencies](backlog/milestones.md) · [Execution checklist](checklist.md#stable-release-checklist) · [Release scope](docs/adr/0002-release-scope-1-0.md) · [Evidence](gap_audit.md#incremental-release-baseline).
 
 ## 0.6.0 — Numerical correctness and provider compatibility
+
+- [minor] Direct response for Panacea uses the existing biological response
+  contract. [ADR 0003](docs/adr/0003-direct-response.md) records scope.
+  Retain ASC-REL-009 as the independent publication gate.
 
 <a id="asc-rel-009"></a>
 ## ASC-REL-009 — Restore a registry-buildable 0.6.0 cohort [major] — blocked
