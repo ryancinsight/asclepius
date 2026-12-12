@@ -69,30 +69,54 @@ fn check_prefixes<T: RealField + UnitScalar>(offsets: &[i16], step: u8) {
     });
 
     info_span!("assert").in_scope(|| {
-        let mut exposure = Time::from_base(<T as NumericElement>::ZERO);
-        let mut accumulated_damage = <T as NumericElement>::ZERO;
+        // Independent reference: the law's own single-step increments summed
+        // in binary64. At most 129 terms keep its relative error below
+        // 129 * 2^-53, so for both scalars a compensated prefix must lie
+        // within `(1 + n) eps_T` of it (2u from compensation plus the
+        // reference's own bound, which is negligible for binary32).
+        let tolerance = T::EPSILON.to_f64() * (1.0 + count_f64(temperatures.len()));
+        let mut exposure = 0.0_f64;
+        let mut accumulated_damage = 0.0_f64;
+        let mut previous = (<T as NumericElement>::ZERO, <T as NumericElement>::ZERO);
         for ((&temperature, actual_exposure), actual_damage) in
             temperatures.iter().zip(exposures).zip(damages)
         {
             exposure += cem
                 .increment(temperature, step)
                 .expect("valid increment")
-                .get();
+                .get()
+                .into_base()
+                .to_f64();
             accumulated_damage += damage
                 .increment(temperature, step)
                 .expect("valid increment")
-                .get();
-            assert_eq!(actual_exposure.get().into_base(), exposure.into_base());
-            assert_eq!(actual_damage.get(), accumulated_damage);
+                .get()
+                .to_f64();
+            let actual = (actual_exposure.get().into_base(), actual_damage.get());
+            assert!((actual.0.to_f64() - exposure).abs() <= tolerance * exposure);
+            assert!(
+                (actual.1.to_f64() - accumulated_damage).abs() <= tolerance * accumulated_damage
+            );
+            assert!(
+                actual.0 >= previous.0 && actual.1 >= previous.1,
+                "monotone prefixes"
+            );
+            previous = actual;
         }
-        assert_eq!(total_exposure.get().into_base(), exposure.into_base());
-        assert_eq!(total_damage.get(), accumulated_damage);
+        // The final value is the last written prefix for borrowed and streamed
+        // observations alike: one kernel, one rounding sequence.
+        assert_eq!(total_exposure.get().into_base(), previous.0);
+        assert_eq!(total_damage.get(), previous.1);
     });
+}
+
+fn count_f64(count: usize) -> f64 {
+    f64::from(u32::try_from(count).expect("short fixture"))
 }
 
 proptest! {
     #[test]
-    fn cumulative_storage_preserves_the_native_ordered_prefixes(
+    fn cumulative_storage_writes_monotone_compensated_prefixes(
         offsets in prop::collection::vec(-32_i16..=48, 1..=129),
         step in 1_u8..=64
     ) {

@@ -3,7 +3,10 @@
 use aequitas::systems::si::quantities::{ThermodynamicTemperature, Time};
 use eunomia::{NumericElement, RealField};
 
-use crate::value::{ResponseError, ValueKind, validation};
+use crate::{
+    summation::BlockedSum,
+    value::{ResponseError, ValueKind, validation},
+};
 
 use super::UniformTemperatureObservation;
 
@@ -56,6 +59,21 @@ pub(super) fn cumulative_into<T: RealField, L: ThermalIncrement<T>>(
     Ok(())
 }
 
+/// Accumulate rectangle increments and report compensated prefixes.
+///
+/// # Theorem: bounded error and monotone prefixes
+///
+/// Increments are nonnegative, so the exact prefix sums `S_k` are
+/// non-decreasing and the shared [`BlockedSum`] keeps each running estimate
+/// `e_k` within `(gamma_7 + 3u + O(k u^2)) S_k` of `S_k` (its bound plus the
+/// rounding of the estimate), also when an increment is below half an ulp of
+/// the running sum, where a plain sum stops advancing. The estimate can step
+/// down by an ulp when a block closes, so the reported prefix is
+/// `p_k = max(p_(k-1), e_k)`, which is non-decreasing by construction. Since
+/// every `e_j` with `j <= k` lies within that bound of `S_j <= S_k`, the clamp
+/// never moves `p_k` further above `S_k` than the bound, nor below `e_k`.
+/// The final value equals the last prefix, so `evaluate` and
+/// `cumulative_into` agree bitwise.
 #[inline]
 fn integrate<T: RealField, L: ThermalIncrement<T>>(
     law: &L,
@@ -67,19 +85,21 @@ fn integrate<T: RealField, L: ThermalIncrement<T>>(
     }
 
     let step = history.step();
-    let mut sum = <T as NumericElement>::ZERO;
+    let mut sum = BlockedSum::<T>::new();
+    let mut prefix = <T as NumericElement>::ZERO;
     for (index, temperature) in history.into_samples().enumerate() {
         validation::positive(ValueKind::Temperature, temperature.into_base())
             .map_err(|source| ResponseError::InvalidObservation { index, source })?;
 
-        // The prefix starts at zero. A finite nonnegative increment can only
-        // produce a nonnegative sum, and a non-finite increment propagates
-        // through addition to the finite prefix. A single finiteness check
-        // validates both operations while preserving native rounding order.
-        sum = finite(sum + law.increment_at(temperature, step), L::KIND)?;
-        write_prefix(index, sum);
+        // A non-finite increment propagates into the running estimate, so one
+        // check covers both the increment and an overflowing sum.
+        let estimate = finite(sum.add(law.increment_at(temperature, step)), L::KIND)?;
+        if estimate > prefix {
+            prefix = estimate;
+        }
+        write_prefix(index, prefix);
     }
-    Ok(sum)
+    Ok(prefix)
 }
 
 #[inline]
