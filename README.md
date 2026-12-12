@@ -125,7 +125,9 @@ borrowed `TemperatureHistory` and generic `TemperatureSamples<I, T>`.
 The iterator stays inline and monomorphizes into the same integration kernel.
 The CEM43 and Arrhenius laws share one native-precision rectangle-integration
 kernel. Each step validates its temperature and checks the accumulated value
-before writing a prefix. The single-step methods use the same increment
+before writing a prefix. It shares gEUD's blocked compensated accumulator, so
+binary32 histories stay accurate when increments are far below an ulp of the
+total, and prefixes never decrease. The single-step methods use the same increment
 formulas for spatial solvers.
 
 `GeneralizedEquivalentUniformDose` evaluates borrowed typed samples or
