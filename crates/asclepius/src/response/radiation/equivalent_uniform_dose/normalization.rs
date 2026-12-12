@@ -2,6 +2,8 @@
 
 use eunomia::{NumericElement, RealField};
 
+use crate::summation::{BlockedSum, compensated_sum};
+
 use super::{DoseMath, arithmetic::use_rounded_ratio, evaluation::Normalization};
 
 pub(super) fn normalize<T: RealField, D, M: DoseMath<T>>(
@@ -176,28 +178,15 @@ fn rescale_exp<T: RealField, M: DoseMath<T>>(scale: T, shift: T) -> T {
     }
 }
 
-// Ordinary weights are nonnegative. Sum blocks of eight before the
-// compensated reduction. Each block incurs at most gamma_7 relative
-// summation error, and the longer accumulation keeps its compensation.
+// Ordinary weights are nonnegative. The shared blocked accumulator sums
+// blocks of eight before the compensated reduction. Each block incurs at most
+// gamma_7 relative summation error, and the longer accumulation keeps its
+// compensation.
 #[inline]
 fn blocked_sum<T: RealField, D>(samples: &[D], weight: impl Fn(&D) -> T) -> T {
-    let zero = <T as NumericElement>::ZERO;
-    compensated_sum(samples.chunks(8).map(|chunk| {
-        chunk
-            .iter()
-            .fold(zero, |subtotal, sample| subtotal + weight(sample))
-    }))
-}
-
-#[inline]
-fn compensated_sum<T: RealField>(values: impl Iterator<Item = T>) -> T {
-    let mut sum = <T as NumericElement>::ZERO;
-    let mut correction = sum;
-    for value in values {
-        let corrected = value - correction;
-        let next = sum + corrected;
-        correction = (next - sum) - corrected;
-        sum = next;
+    let mut sum = BlockedSum::new();
+    for sample in samples {
+        sum.add(weight(sample));
     }
-    sum
+    sum.total()
 }

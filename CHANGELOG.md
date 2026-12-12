@@ -26,6 +26,12 @@ All externally observable changes are recorded here.
 
 ### Fixed
 
+- [patch] Accumulate CEM43 and Arrhenius histories with the blocked
+  compensated sum that gEUD uses, now one shared accumulator. A binary32
+  hour at 43 C in 0.1 ms steps returned 2048 s (34.1 CEM43 min) because the
+  plain sum stopped advancing; it now returns 3600 s within one ulp. Prefixes
+  are clamped to stay non-decreasing, and no longer equal a plain
+  left-to-right sum bitwise (#152).
 - [patch] Retain small corrections near zero gEUD exponents and preserve
   the weights of adjacent doses at large exponents.
 - [patch] Preserve representable small Arrhenius kill probabilities with the
@@ -40,8 +46,8 @@ All externally observable changes are recorded here.
 - [patch] Fuse the CPU Coeus gEUD tape into one node that borrows the input
   and accumulates the analytical adjoint without dose-sized intermediates.
 - [patch] Share a statically dispatched history kernel between CEM43 and
-  Arrhenius integration. Check each accumulated prefix once while preserving
-  native rounding order and writing into caller-owned storage.
+  Arrhenius integration. Check each accumulated prefix once and write into
+  caller-owned storage.
 
 ## [0.5.0] - Aequitas 0.5 provider migration
 
