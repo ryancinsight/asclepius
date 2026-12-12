@@ -1,5 +1,24 @@
 # Asclepius release audit
 
+## Direct pharmacodynamic response
+
+The pending 0.6.0 core adds a statically dispatched, allocation-free Hill
+curve under [ADR 0003](docs/adr/0003-direct-response.md). On the integer
+grid a,b = 1..32 and h = 1..4, 3a^h and 4(a^h+b^h) fit in 24 bits.
+Only the final division rounds in the oracle. For the log-space path the
+logistic derivative in log odds is at most 1/4. With native log and exp
+within two ulps, log magnitude below 4, slope at most 4 and ceiling 3/4,
+the log, ratio, product and output rounding fit the eight-epsilon absolute
+budget. This is a tested library accuracy assumption. The extreme ratio
+case uses three independent square roots and a relative budget of 512
+epsilon for log magnitudes below 1024 and slope 1/8. Tiny positive
+responses rounded to zero produce a typed error.
+
+The 0.6.0 source cohort differs from the 0.5.0 release allowlist. The
+[planner](https://github.com/ryancinsight/asclepius/actions/runs/48731578432)
+stops before publication. Coeus 0.16 registry qualification and release
+sign-off remain separate gates.
+
 ## Incremental release baseline
 
 Review date 2026-12-02. Basis is fetched `main` at

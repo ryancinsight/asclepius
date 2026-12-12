@@ -11,6 +11,10 @@
 
 ## 0.6.0 — Numerical correctness and provider compatibility
 
+- [minor] Direct response for Panacea uses the existing biological response
+  contract. [ADR 0003](docs/adr/0003-direct-response.md) records scope.
+  Retain ASC-REL-009 as the independent publication gate.
+
 <a id="asc-rel-009"></a>
 ## ASC-REL-009 — Restore a registry-buildable 0.6.0 cohort [major] — blocked
 

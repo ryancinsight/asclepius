@@ -17,6 +17,9 @@ All externally observable changes are recorded here.
 
 ### Added
 
+- [minor] Add bounded, zero-baseline direct Hill response to the pending
+  0.6.0 core with typed concentrations and explicit resolution failures.
+
 - [minor] Evaluate mapped dose slices without copying, retain analytical
   gEUD sensitivities, and select native transcendental operations by type.
   The Coeus adapter can surface a shared law evaluation error.
