@@ -20,6 +20,8 @@ pub enum ValueKind {
     CompensationFactor,
     /// Arrhenius frequency factor.
     FrequencyFactor,
+    /// Instantaneous thermal damage rate.
+    DamageRate,
     /// Arrhenius activation energy.
     ActivationEnergy,
     /// Molar gas constant.
@@ -91,7 +93,7 @@ impl ValueKind {
     pub const fn base_unit(self) -> Option<&'static str> {
         match self {
             Self::AbsorbedDose => Some("Gy"),
-            Self::FrequencyFactor => Some("1/s"),
+            Self::FrequencyFactor | Self::DamageRate => Some("1/s"),
             Self::ActivationEnergy => Some("J/mol"),
             Self::GasConstant => Some("J/(mol*K)"),
             Self::TimeStep | Self::EquivalentExposure => Some("s"),
