@@ -20,6 +20,8 @@ pub enum ValueKind {
     CompensationFactor,
     /// Arrhenius frequency factor.
     FrequencyFactor,
+    /// Instantaneous thermal damage rate.
+    DamageRate,
     /// Arrhenius activation energy.
     ActivationEnergy,
     /// Molar gas constant.
