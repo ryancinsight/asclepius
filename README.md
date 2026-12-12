@@ -117,12 +117,25 @@ Every `lib.rs` and `mod.rs` is a manifest. Model families live in one canonical
 leaf, dependencies point inward, and the core crate is `no_std + alloc`.
 `BiologicalResponse<T>` uses a GAT for borrowed observations and associated
 output/error types. Core-crate models monomorphize over
-`T: eunomia::RealField`; there is no vtable, scalar widening, unit metadata, or
+`T: eunomia::RealField`; there is no vtable, unit metadata, or
 hidden allocation. The scalar-generic claim covers the law core only — the
 Coeus adapter is pinned to `f64`, as described below.
 `UniformTemperatureObservation<T>` seals the two supported observation shapes:
 borrowed `TemperatureHistory` and generic `TemperatureSamples<I, T>`.
 The iterator stays inline and monomorphizes into the same integration kernel.
+
+Arrhenius rates and increments use binary64 intermediates, with a single
+conversion to the sample scalar before ordered accumulation. For published
+parameters exceeding binary32, use
+`ArrheniusDamage::<f32>::from_f64_parameters(a, ea, gas)` with typed binary64
+quantities. The returned `ArrheniusDamage<f32, f64>` retains all three inputs.
+The original `new` keeps the observation and parameter types identical.
+A rate that overflows the result type returns `NonFiniteResult`. A finite
+increment can still be evaluated independently. True underflow rounds to zero.
+Temperature quantization remains visible because the logarithmic sensitivity
+to relative temperature error is `Ea/(R T)`. This arithmetic supplies no
+tissue defaults or endpoint thresholds.
+
 The CEM43 and Arrhenius laws share one native-precision rectangle-integration
 kernel. Each step validates its temperature and checks the accumulated value
 before writing a prefix. The single-step methods use the same increment
