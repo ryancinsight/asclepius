@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## [0.5.1] - Arrhenius range correction
+
+- Retain binary64 kinetic parameters for binary32 observations through
+  `ArrheniusDamage::<f32>::from_f64_parameters`. Keep the existing constructor.
+- Preserve representable rates, increments and small kill probabilities.
+  Report rate overflow as a typed error. Ordered history accumulation stays
+  in the observation precision. This maintenance release covers the core only.
+
 ## [0.5.0] - Aequitas 0.5 provider migration
 
 ### Breaking
