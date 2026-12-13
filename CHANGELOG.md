@@ -20,6 +20,11 @@ All externally observable changes are recorded here.
 - [minor] Add bounded, zero-baseline direct Hill response to the pending
   0.6.0 core with typed concentrations and explicit resolution failures.
 
+- [minor] Construct Arrhenius laws whose parameters keep their own precision
+  with `ArrheniusDamage::<T, P>::with_parameter_precision`, generic over the
+  parameter scalar `P` (for example binary64 prefactors with binary32
+  observations). `new` keeps `P = T`.
+
 - [minor] Evaluate mapped dose slices without copying, retain analytical
   gEUD sensitivities, and select native transcendental operations by type.
   The Coeus adapter can surface a shared law evaluation error.
