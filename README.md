@@ -127,8 +127,9 @@ The iterator stays inline and monomorphizes into the same integration kernel.
 Arrhenius rates and increments use binary64 intermediates, with a single
 conversion to the sample scalar before ordered accumulation. For published
 parameters exceeding binary32, use
-`ArrheniusDamage::<f32>::from_f64_parameters(a, ea, gas)` with typed binary64
-quantities. The returned `ArrheniusDamage<f32, f64>` retains all three inputs.
+`ArrheniusDamage::<f32, f64>::with_parameter_precision(a, ea, gas)` with typed
+binary64 quantities. The constructor is generic over the parameter scalar, so
+the returned `ArrheniusDamage<f32, f64>` retains all three inputs.
 The original `new` keeps the observation and parameter types identical.
 A rate that overflows the result type returns `NonFiniteResult`. A finite
 increment can still be evaluated independently. True underflow rounds to zero.
@@ -138,7 +139,9 @@ tissue defaults or endpoint thresholds.
 
 The CEM43 and Arrhenius laws share one native-precision rectangle-integration
 kernel. Each step validates its temperature and checks the accumulated value
-before writing a prefix. The single-step methods use the same increment
+before writing a prefix. It shares gEUD's blocked compensated accumulator, so
+binary32 histories stay accurate when increments are far below an ulp of the
+total, and prefixes never decrease. The single-step methods use the same increment
 formulas for spatial solvers.
 
 `GeneralizedEquivalentUniformDose` evaluates borrowed typed samples or

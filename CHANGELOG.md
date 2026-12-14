@@ -6,9 +6,13 @@ All externally observable changes are recorded here.
 
 ### Breaking
 
-- [major] Require aequitas 0.6. Consumers must resolve aequitas 0.6 in the
-  same graph; aequitas types carried across this crate's boundary share the
-  0.6 package identity.
+- [major] Require aequitas 0.11 and eunomia 0.13. Consumers must resolve
+  aequitas 0.11 and eunomia 0.13 in the same graph; aequitas quantities and
+  the eunomia `RealField`/`UnitScalar` bounds carried across this crate's
+  boundary share those package identities. No response law changes: the
+  laws use neither eunomia's complex or signed-integer scalars nor units with
+  subnormal `f32` coefficients, and every pinned result is unchanged. The
+  mnemosyne-memory test dependency moves to 0.11.
 - [major] Use Coeus 0.16 at the adapter boundary. The published 0.5
   adapter exposes Coeus 0.14 types and the pending adapter exposes 0.16
   types. Update direct `coeus-autograd`, `coeus-core`, `coeus-ops` and
@@ -20,12 +24,27 @@ All externally observable changes are recorded here.
 - [minor] Add bounded, zero-baseline direct Hill response to the pending
   0.6.0 core with typed concentrations and explicit resolution failures.
 
+- [minor] Construct Arrhenius laws whose parameters keep their own precision
+  with `ArrheniusDamage::<T, P>::with_parameter_precision`, generic over the
+  parameter scalar `P` (for example binary64 prefactors with binary32
+  observations). `new` keeps `P = T`.
+
 - [minor] Evaluate mapped dose slices without copying, retain analytical
   gEUD sensitivities, and select native transcendental operations by type.
   The Coeus adapter can surface a shared law evaluation error.
 
 ### Fixed
 
+- [patch] `EquivalentExposure::from_cem43_minutes` reports a rejected value
+  in seconds, the unit its kind names (`-2.5` minutes was shown as
+  `-2.5 s`). Both minute conversions take the factor from aequitas'
+  `Minute` unit (#146).
+- [patch] Accumulate CEM43 and Arrhenius histories with the blocked
+  compensated sum that gEUD uses, now one shared accumulator. A binary32
+  hour at 43 C in 0.1 ms steps returned 2048 s (34.1 CEM43 min) because the
+  plain sum stopped advancing; it now returns 3600 s within one ulp. Prefixes
+  are clamped to stay non-decreasing, and no longer equal a plain
+  left-to-right sum bitwise (#152).
 - [patch] Retain small corrections near zero gEUD exponents and preserve
   the weights of adjacent doses at large exponents.
 - [patch] Preserve representable small Arrhenius kill probabilities with the
@@ -40,8 +59,8 @@ All externally observable changes are recorded here.
 - [patch] Fuse the CPU Coeus gEUD tape into one node that borrows the input
   and accumulates the analytical adjoint without dose-sized intermediates.
 - [patch] Share a statically dispatched history kernel between CEM43 and
-  Arrhenius integration. Check each accumulated prefix once while preserving
-  native rounding order and writing into caller-owned storage.
+  Arrhenius integration. Check each accumulated prefix once and write into
+  caller-owned storage.
 
 ## [0.5.0] - Aequitas 0.5 provider migration
 
