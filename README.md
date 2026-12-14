@@ -26,7 +26,8 @@ short-lived OIDC token.
 Asclepius owns:
 
 - [direct Hill response](docs/adr/0003-direct-response.md) for a bounded
-  treatment-attributable probability in the 0.6.0 source line;
+  treatment-attributable probability over any one Aequitas dimension
+  (concentration, pressure, a dimensionless dose) in the 0.6.0 source line;
 
 - validated biological probabilities, damage integrals, response parameters,
   and equivalent-exposure values;

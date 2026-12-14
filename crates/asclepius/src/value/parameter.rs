@@ -117,6 +117,49 @@ impl<T: RealField> LymanSlope<T> {
     }
 }
 
+/// Validated finite positive Hill coefficient `h`.
+///
+/// The Hill coefficient sets the steepness of a direct dose-response curve.
+/// Like [`Gamma50`] and [`LymanSlope`] it is a dimensionless positive
+/// slope, and like them it is its own type: none of the three converts into
+/// another, so a parameter from one law cannot reach another by inference.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+#[repr(transparent)]
+pub struct HillSlope<T>(Dimensionless<T>);
+
+impl<T: RealField> HillSlope<T> {
+    /// Validate a Hill coefficient.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `value` is not finite and positive.
+    pub fn new(value: T) -> Result<Self, InvalidValue<T>> {
+        validation::positive(ValueKind::HillSlope, value)
+            .map(|valid| Self(Dimensionless::from_base(valid)))
+    }
+
+    /// Validate a Hill coefficient from an Aequitas dimensionless quantity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when `value` is not finite and positive.
+    pub fn from_dimensionless(value: Dimensionless<T>) -> Result<Self, InvalidValue<T>> {
+        Self::new(value.into_base())
+    }
+
+    /// Return the Hill coefficient.
+    #[must_use]
+    pub fn get(self) -> T {
+        self.0.into_base()
+    }
+
+    /// Return the Aequitas dimensionless quantity.
+    #[must_use]
+    pub const fn as_dimensionless(self) -> Dimensionless<T> {
+        self.0
+    }
+}
+
 /// Validated finite CEM temperature-compensation factor in `(0, 1]`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 #[repr(transparent)]
