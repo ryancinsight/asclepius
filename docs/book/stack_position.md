@@ -16,6 +16,10 @@ Asclepius owns:
   probability, and Lyman normal-tissue complication probability;
 - CEM43 equivalent thermal exposure and first-order Arrhenius damage, over
   borrowed temperatures or exact-size one-pass iterators;
+- the bounded, zero-baseline direct Hill response, generic over the Aequitas
+  dimension its midpoint and observation share (molar concentration,
+  pressure, a dimensionless dose index), with its own `HillSlope`
+  parameter;
 - composition of independent response mechanisms; and
 - the static response-model contract and tissue/model composition.
 
@@ -38,7 +42,8 @@ any `eunomia::RealField` scalar.
 
 ## Quantities and composition
 
-Dose observations are Aequitas `AbsorbedDose` quantities; thermal laws accept
+Dose observations are Aequitas `AbsorbedDose` quantities; the Hill law
+observes any `Quantity<T, D>` in its midpoint's dimension; thermal laws accept
 borrowed absolute temperatures or an exact-size one-pass iterator, so
 consumers map their storage lazily without an intermediate collection.
 Cumulative evaluations write into caller-owned slices, and `Tissue` carries a

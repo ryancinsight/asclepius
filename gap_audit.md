@@ -3,7 +3,8 @@
 ## Direct pharmacodynamic response
 
 The pending 0.6.0 core adds a statically dispatched, allocation-free Hill
-curve under [ADR 0003](docs/adr/0003-direct-response.md). On the integer
+curve under [ADR 0003](docs/adr/0003-direct-response.md), generic over the
+Aequitas dimension of its midpoint and observation (#153). On the integer
 grid a,b = 1..32 and h = 1..4, 3a^h and 4(a^h+b^h) fit in 24 bits.
 Only the final division rounds in the oracle. For the log-space path the
 logistic derivative in log odds is at most 1/4. With native log and exp
@@ -12,7 +13,10 @@ the log, ratio, product and output rounding fit the eight-epsilon absolute
 budget. This is a tested library accuracy assumption. The extreme ratio
 case uses three independent square roots and a relative budget of 512
 epsilon for log magnitudes below 1024 and slope 1/8. Tiny positive
-responses rounded to zero produce a typed error.
+responses rounded to zero produce a typed error. A pressure instantiation
+matches a concentration one bit for bit, and the #153 overflow inputs
+(1e200 squared, 1e7 Pa at n = 50, a 1e7 Pa threshold at n = 45) stay
+bounded or fail loudly.
 
 The first PR run rejected the yanked 1.0.229 Serde family. Updating only
 serde, serde_core and serde_derive to 1.0.230 cleared cargo deny locally.

@@ -28,8 +28,10 @@ carries the tissue model: `a = 1` is the arithmetic mean (parallel organs),
 large positive `a` approaches the maximum dose (serial organs, where hot spots
 dominate), and negative `a` approaches the minimum dose (tumours, where cold
 spots limit control). `Gamma50<T>` and `LymanSlope<T>` are distinct finite
-positive parameters for the TCP and NTCP models. The type distinction prevents
-passing Niemierko `gamma50` where Lyman `m` is required. Both reject their
+positive parameters for the TCP and NTCP models, and `HillSlope<T>` is the
+finite positive coefficient of the direct Hill response. The type distinction
+prevents passing Niemierko `gamma50` where Lyman `m` or a Hill coefficient is
+required; none of the three converts into another. Each rejects its
 non-positive degenerate cases at construction:
 
 ```rust,ignore
@@ -38,9 +40,11 @@ let a_serial = VolumeEffect::<f64>::new(16.0)?;    // serial (max-like)
 let a_tumour = VolumeEffect::<f64>::new(-10.0)?;   // tumour (min-like)
 let gamma50 = Gamma50::<f64>::new(4.0)?;
 let m = LymanSlope::<f64>::new(0.15)?;
+let h = HillSlope::<f64>::new(2.0)?;
 assert!(VolumeEffect::<f64>::new(0.0).is_err());
 assert!(Gamma50::<f64>::new(-1.0).is_err());
 assert!(LymanSlope::<f64>::new(-1.0).is_err());
+assert!(HillSlope::<f64>::new(0.0).is_err());
 ```
 
 ## Thermal quantities
@@ -60,8 +64,9 @@ biological value role was checked), the rejected scalar, and the
 `FiniteNonZero`, `UnitInterval`, or `PositiveUnitInterval`). Law evaluations
 lift that into `ResponseError<T>`, which also covers sample-dependent failures
 (`InvalidObservation` with a zero-based index), an empty observation, an
-over-long observation, a mismatched caller output buffer, and a non-finite
-result from otherwise valid inputs.
+over-long observation, a mismatched caller output buffer, a non-finite
+result from otherwise valid inputs, and a strictly positive result that
+native arithmetic rounded to zero (`UnresolvedPositive`).
 
 The runnable
 [biological-values example](examples/biological_values.md) exercises this

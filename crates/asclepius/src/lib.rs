@@ -19,6 +19,6 @@ pub mod value;
 pub use contract::BiologicalResponse;
 pub use tissue::Tissue;
 pub use value::{
-    CompensationFactor, DamageIntegral, EquivalentExposure, Gamma50, InvalidValue, LymanSlope,
-    Probability, ResponseError, ValueConstraint, ValueKind, VolumeEffect,
+    CompensationFactor, DamageIntegral, EquivalentExposure, Gamma50, HillSlope, InvalidValue,
+    LymanSlope, Probability, ResponseError, ValueConstraint, ValueKind, VolumeEffect,
 };

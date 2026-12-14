@@ -32,6 +32,15 @@ pub enum ValueKind {
     Temperature,
     /// Cumulative equivalent exposure.
     EquivalentExposure,
+    /// Half-effect midpoint of a Hill law, in the SI base unit of the
+    /// dimension the law is instantiated over.
+    HillMidpoint,
+    /// Positive dimensionless Hill coefficient.
+    HillSlope,
+    /// Limiting effect of a Hill law; zero leaves the midpoint unidentified.
+    HillCeiling,
+    /// Observation of a Hill law, in the SI base unit of the law's dimension.
+    HillObservation,
 }
 
 /// Required mathematical domain of a biological value.
@@ -87,8 +96,11 @@ impl<T> InvalidValue<T> {
 }
 
 impl ValueKind {
-    /// Return the SI base unit symbol for dimensioned kinds, or `None` for
-    /// dimensionless quantities.
+    /// Return the SI base unit symbol for kinds with a fixed dimension.
+    ///
+    /// Returns `None` for dimensionless kinds and for the Hill midpoint and
+    /// observation, whose dimension is chosen by the instantiating caller;
+    /// their values are reported in that dimension's SI base unit.
     #[must_use]
     pub const fn base_unit(self) -> Option<&'static str> {
         match self {
@@ -103,7 +115,11 @@ impl ValueKind {
             | Self::VolumeEffect
             | Self::Gamma50
             | Self::LymanSlope
-            | Self::CompensationFactor => None,
+            | Self::CompensationFactor
+            | Self::HillMidpoint
+            | Self::HillSlope
+            | Self::HillCeiling
+            | Self::HillObservation => None,
         }
     }
 }
@@ -164,6 +180,13 @@ pub enum ResponseError<T> {
         /// Non-finite scalar.
         value: T,
     },
+    /// Valid inputs determine a strictly positive result that native
+    /// arithmetic rounded to zero, so reporting it would silently assert no
+    /// effect.
+    UnresolvedPositive {
+        /// Result role.
+        kind: ValueKind,
+    },
 }
 
 impl<T> From<InvalidValue<T>> for ResponseError<T> {
@@ -198,6 +221,10 @@ impl<T: fmt::Display> fmt::Display for ResponseError<T> {
                     "{kind:?} evaluation produced non-finite value {value}"
                 ),
             },
+            Self::UnresolvedPositive { kind } => write!(
+                formatter,
+                "{kind:?} evaluation rounded a strictly positive value to zero"
+            ),
         }
     }
 }

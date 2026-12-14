@@ -22,7 +22,17 @@ All externally observable changes are recorded here.
 ### Added
 
 - [minor] Add bounded, zero-baseline direct Hill response to the pending
-  0.6.0 core with typed concentrations and explicit resolution failures.
+  0.6.0 core: `Hill<T, D>` is generic over the Aequitas dimension `D` that
+  its midpoint and observation share, so molar concentration, pressure and
+  dimensionless dose are instantiations of one statically dispatched
+  kernel. The slope is a validating `HillSlope<T>` that does not convert
+  from `Gamma50` or `LymanSlope`. Failures use the crate's `InvalidValue<T>`
+  and `ResponseError<T>` with the kinds `HillMidpoint`, `HillSlope`,
+  `HillCeiling` and `HillObservation`, and the new
+  `ResponseError::UnresolvedPositive` for a positive response that rounds
+  to zero. There is no `HillError`. Pending callers of the unpublished
+  concentration-only `Hill<T>` write `Hill<T, dimensions::MolarConcentration>`,
+  wrap the slope in `HillSlope`, and match `ResponseError<T>` (#153).
 
 - [minor] Construct Arrhenius laws whose parameters keep their own precision
   with `ArrheniusDamage::<T, P>::with_parameter_precision`, generic over the
