@@ -56,17 +56,17 @@ version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aa1c7df9ce6ddf18b2f205cc24a2d9ce665434362dd015453b63f02283c3f619"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "typenum",
 ]
 
 [[package]]
 name = "aequitas"
-version = "0.6.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4aedc326da884bc86b113c379d5a3e723f376380d6ce16e38ada4b97dade6eb"
+checksum = "f6e3faed630fb2e7b938e5aea5164ac71cfb2a562ee6935e810d930ac2e18c7a"
 dependencies = [
- "eunomia",
+ "eunomia 0.13.0",
  "typenum",
 ]
 
@@ -86,7 +86,7 @@ source = "git+https://github.com/ryancinsight/apollo.git#107cc06a7cf398dfc7340a3
 dependencies = [
  "apollo-fft-macros",
  "apollo-leto-interop",
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd 0.11.0",
  "leto",
  "leto-ops",
@@ -121,9 +121,9 @@ dependencies = [
 name = "asclepius"
 version = "0.6.0"
 dependencies = [
- "aequitas 0.6.0",
- "eunomia",
- "mnemosyne-memory 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "aequitas 0.11.0",
+ "eunomia 0.13.0",
+ "mnemosyne-memory 0.11.0",
  "proptest",
  "tracing",
  "tracing-subscriber",
@@ -133,13 +133,13 @@ dependencies = [
 name = "asclepius-coeus"
 version = "0.6.0"
 dependencies = [
- "aequitas 0.6.0",
+ "aequitas 0.11.0",
  "asclepius",
  "coeus-autograd",
  "coeus-core",
  "coeus-ops",
  "coeus-tensor",
- "mnemosyne-memory 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-memory 0.11.0",
  "tracing",
  "tracing-subscriber",
 ]
@@ -312,7 +312,7 @@ dependencies = [
  "coeus-ops",
  "coeus-sparse",
  "coeus-tensor",
- "eunomia",
+ "eunomia 0.12.1",
  "leto-ops",
  "mnemosyne-memory 0.10.2 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "smallvec",
@@ -324,7 +324,7 @@ name = "coeus-core"
 version = "0.16.0"
 source = "git+https://github.com/ryancinsight/Coeus.git#a5bcc099c4c18e1afd0fe18b04b3bf8db0a4d4a9"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd 0.11.0",
  "mnemosyne-memory 0.10.2 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "moirai-runtime 0.12.0 (git+https://github.com/ryancinsight/Moirai.git)",
@@ -352,7 +352,7 @@ dependencies = [
  "coeus-cpu",
  "coeus-sparse",
  "coeus-tensor",
- "eunomia",
+ "eunomia 0.12.1",
  "leto",
  "leto-ops",
  "smallvec",
@@ -377,7 +377,7 @@ source = "git+https://github.com/ryancinsight/Coeus.git#a5bcc099c4c18e1afd0fe18b
 dependencies = [
  "coeus-core",
  "coeus-cpu",
- "eunomia",
+ "eunomia 0.12.1",
  "rkyv",
  "smallvec",
  "thiserror 2.0.21",
@@ -424,6 +424,16 @@ dependencies = [
  "eunomia-derive",
  "libm",
  "rkyv",
+]
+
+[[package]]
+name = "eunomia"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "602c8f4215e0869681cee0ad6107f84df243e21999764ea95fec66d7dfa5e32a"
+dependencies = [
+ "bytemuck",
+ "libm",
 ]
 
 [[package]]
@@ -611,7 +621,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cd1feb445f55967cbf6bc3537a151409934dbf7a593f06a443d9672dc7991c11"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd-core 0.10.0",
  "hermes-simd-intrinsics 0.10.0",
  "hermes-simd-macros 0.9.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -625,7 +635,7 @@ name = "hermes-simd"
 version = "0.11.0"
 source = "git+https://github.com/ryancinsight/hermes.git#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd-core 0.11.0",
  "hermes-simd-intrinsics 0.11.0",
  "hermes-simd-macros 0.9.0 (git+https://github.com/ryancinsight/hermes.git)",
@@ -640,7 +650,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b5161b72190051bfdfd03352a92770023d1e7f84e1502fcfc1b25c657f2b1d2d"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "mnemosyne-memory 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "rkyv",
  "themis-topology 0.11.5",
@@ -651,7 +661,7 @@ name = "hermes-simd-core"
 version = "0.11.0"
 source = "git+https://github.com/ryancinsight/hermes.git#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "mnemosyne-memory 0.10.2 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "rkyv",
  "themis-topology 0.11.6",
@@ -663,7 +673,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73ee40db3eb820402b7bcfa2999e355488766a4fd35b45865d7907cbde0f1c2a"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd-core 0.10.0",
  "hermes-simd-macros 0.9.0 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
@@ -673,7 +683,7 @@ name = "hermes-simd-intrinsics"
 version = "0.11.0"
 source = "git+https://github.com/ryancinsight/hermes.git#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd-core 0.11.0",
  "hermes-simd-macros 0.9.0 (git+https://github.com/ryancinsight/hermes.git)",
 ]
@@ -758,7 +768,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc2dcc1b2fb90e6f8f3c53de0ca975914b26219cacb10dea87a59c3fa8e0d1a"
 dependencies = [
  "aequitas 0.5.0",
- "eunomia",
+ "eunomia 0.12.1",
  "mnemosyne-memory 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "serde",
  "thiserror 2.0.21",
@@ -770,7 +780,7 @@ version = "0.52.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9a00c590edea971a5c6130fee3d3a9c9e03b2cd7c6b3606f5b5fe81984105525"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "hermes-simd 0.10.0",
  "leto",
  "moirai-runtime 0.12.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -872,7 +882,7 @@ version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "713caef28430481ed55d99942e341084f00b9eeaf59b3bece4d124ac13979ce5"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "libc",
  "loom",
  "mnemosyne-backend 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -885,11 +895,23 @@ name = "mnemosyne-arena"
 version = "0.7.2"
 source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "libc",
  "mnemosyne-backend 0.6.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-memory-core 0.3.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "themis-topology 0.11.6",
+]
+
+[[package]]
+name = "mnemosyne-arena"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77fe5ccbedd82699dc23179963245d2d979bbca5dcdcb9817c9c25117e1668a7"
+dependencies = [
+ "libc",
+ "mnemosyne-backend 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-memory-core 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "themis-topology 0.11.5",
 ]
 
 [[package]]
@@ -939,6 +961,17 @@ dependencies = [
  "mnemosyne-arena 0.7.2 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-backend 0.6.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-memory-core 0.3.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
+]
+
+[[package]]
+name = "mnemosyne-decay"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e31763f1f20b8f158b86f111e3eb0a12df13802afe4e3fc5990f394ef194a40d"
+dependencies = [
+ "mnemosyne-arena 0.8.0",
+ "mnemosyne-backend 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-memory-core 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -1004,12 +1037,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "mnemosyne-local"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13620739695abfc87ff991160095cde55b2180b12aad2a1361afb185beef0ef7"
+dependencies = [
+ "melinoe 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-arena 0.8.0",
+ "mnemosyne-backend 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-build-util 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-decay 0.4.0",
+ "mnemosyne-memory-core 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-prof 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "themis-topology 0.11.5",
+]
+
+[[package]]
 name = "mnemosyne-memory"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6b4ad8c809bc1f7e27b606aee09006808039b27a5f33c469c5f82a1bd1f62c7"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "mnemosyne-arena 0.7.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "mnemosyne-backend 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "mnemosyne-decay 0.3.3 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -1024,7 +1073,7 @@ name = "mnemosyne-memory"
 version = "0.10.2"
 source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.1",
  "mnemosyne-arena 0.7.2 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-backend 0.6.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-decay 0.3.3 (git+https://github.com/ryancinsight/Mnemosyne.git)",
@@ -1032,6 +1081,20 @@ dependencies = [
  "mnemosyne-local 0.7.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-memory-core 0.3.0 (git+https://github.com/ryancinsight/Mnemosyne.git)",
  "mnemosyne-prof 0.2.1 (git+https://github.com/ryancinsight/Mnemosyne.git)",
+]
+
+[[package]]
+name = "mnemosyne-memory"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d4737429bc69022065c8ae2da757789718fca56fd5d2bb41667b9bd8619249b"
+dependencies = [
+ "mnemosyne-arena 0.8.0",
+ "mnemosyne-backend 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-decay 0.4.0",
+ "mnemosyne-local 0.8.0",
+ "mnemosyne-memory-core 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "mnemosyne-prof 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
