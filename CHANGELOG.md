@@ -6,9 +6,13 @@ All externally observable changes are recorded here.
 
 ### Breaking
 
-- [major] Require aequitas 0.6. Consumers must resolve aequitas 0.6 in the
-  same graph; aequitas types carried across this crate's boundary share the
-  0.6 package identity.
+- [major] Require aequitas 0.11 and eunomia 0.13. Consumers must resolve
+  aequitas 0.11 and eunomia 0.13 in the same graph; aequitas quantities and
+  the eunomia `RealField`/`UnitScalar` bounds carried across this crate's
+  boundary share those package identities. No response law changes: the
+  laws use neither eunomia's complex or signed-integer scalars nor units with
+  subnormal `f32` coefficients, and every pinned result is unchanged. The
+  mnemosyne-memory test dependency moves to 0.11.
 - [major] Use Coeus 0.16 at the adapter boundary. The published 0.5
   adapter exposes Coeus 0.14 types and the pending adapter exposes 0.16
   types. Update direct `coeus-autograd`, `coeus-core`, `coeus-ops` and
