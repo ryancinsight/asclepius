@@ -17,7 +17,7 @@ use super::{
 ///
 /// `T` controls observations, results and ordered accumulation. Parameters
 /// use `P` (default `T`). Arithmetic through each increment uses binary64.
-/// See [`ArrheniusDamage::from_f64_parameters`] for large prefactors.
+/// See [`ArrheniusDamage::with_parameter_precision`] for large prefactors.
 ///
 /// `Omega(t) = integral A exp(-Ea/(R T(t))) dt`.
 ///
@@ -51,21 +51,7 @@ impl<T: RealField> ArrheniusDamage<T> {
         activation_energy: MolarEnergy<T>,
         gas_constant: MolarHeatCapacity<T>,
     ) -> Result<Self, InvalidValue<T>> {
-        Self::validated(frequency_factor, activation_energy, gas_constant)
-    }
-
-    /// Keep published parameters in binary64 even for binary32 observations.
-    /// Supply the original quantities before any narrowing conversion.
-    ///
-    /// # Errors
-    ///
-    /// Rejects non-positive or non-finite parameters.
-    pub fn from_f64_parameters(
-        frequency_factor: ReciprocalTime<f64>,
-        activation_energy: MolarEnergy<f64>,
-        gas_constant: MolarHeatCapacity<f64>,
-    ) -> Result<ArrheniusDamage<T, f64>, InvalidValue<f64>> {
-        ArrheniusDamage::validated(frequency_factor, activation_energy, gas_constant)
+        Self::with_parameter_precision(frequency_factor, activation_energy, gas_constant)
     }
 
     /// Convert accumulated damage to surviving fraction.
@@ -86,12 +72,17 @@ impl<T: RealField> ArrheniusDamage<T> {
 }
 
 impl<T: RealField, P: RealField> ArrheniusDamage<T, P> {
-    /// Construct an Arrhenius damage law.
+    /// Construct a law whose parameters keep their own precision `P`.
+    ///
+    /// Observations and results use the sample scalar `T`. Published
+    /// prefactors can exceed binary32, so `ArrheniusDamage::<f32, f64>`
+    /// keeps binary64 parameters for binary32 observations. Supply the
+    /// original quantities before any narrowing conversion.
     ///
     /// # Errors
     ///
     /// Returns [`InvalidValue`] when any parameter is not finite and positive.
-    fn validated(
+    pub fn with_parameter_precision(
         frequency_factor: ReciprocalTime<P>,
         activation_energy: MolarEnergy<P>,
         gas_constant: MolarHeatCapacity<P>,

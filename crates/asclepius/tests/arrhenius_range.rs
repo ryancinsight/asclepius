@@ -8,7 +8,7 @@ use asclepius::{
 };
 
 fn law(a: f64, e: f64, r: f64) -> ArrheniusDamage<f32, f64> {
-    ArrheniusDamage::<f32>::from_f64_parameters(
+    ArrheniusDamage::<f32, f64>::with_parameter_precision(
         ReciprocalTime::from_base(a),
         MolarEnergy::from_base(e),
         MolarHeatCapacity::from_base(r),
@@ -118,7 +118,7 @@ fn rate_and_increment_have_separate_range_limits() {
     );
     for bad in [0., -1., f64::NAN, f64::INFINITY] {
         assert!(
-            ArrheniusDamage::<f32>::from_f64_parameters(
+            ArrheniusDamage::<f32, f64>::with_parameter_precision(
                 ReciprocalTime::from_base(bad),
                 MolarEnergy::from_base(1.),
                 MolarHeatCapacity::from_base(1.)
