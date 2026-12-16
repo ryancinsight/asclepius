@@ -15,10 +15,10 @@ publish = true
 [dependencies]
 aequitas = { version = "0.11.0", default-features = false }
 asclepius = { version = "0.6.0", path = "../asclepius" }
-coeus-autograd = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git", default-features = false }
-coeus-core = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git" }
-coeus-ops = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git", default-features = false }
-coeus-tensor = { version = "0.16.0", git = "https://github.com/ryancinsight/Coeus.git" }
+coeus-autograd = { version = "0.16.0", default-features = false }
+coeus-core = { version = "0.16.0" }
+coeus-ops = { version = "0.16.0", default-features = false }
+coeus-tensor = { version = "0.16.0" }
 
 [dev-dependencies]
 mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", default-features = false }
