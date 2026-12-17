@@ -2,7 +2,7 @@
 
 use aequitas::systems::si::{
     quantities::{AbsorbedDose, ThermodynamicTemperature, Time},
-    units::{Gray, Kelvin, Second},
+    units::{DegreeCelsius, Gray, Second},
 };
 use asclepius::{
     BiologicalResponse, Gamma50, VolumeEffect,
@@ -27,7 +27,8 @@ fn main() {
     .evaluate(geud)
     .expect("invariant: evaluated gEUD is finite and non-negative");
 
-    let temperatures = [316.15_f64, 317.15].map(ThermodynamicTemperature::from_unit::<Kelvin>);
+    let temperatures =
+        [43.0_f64, 44.0].map(ThermodynamicTemperature::from_affine_unit::<DegreeCelsius>);
     let history = TemperatureHistory::new(&temperatures, Time::from_unit::<Second>(60.0))
         .expect("invariant: fixture time step is finite and positive");
     let exposure = Cem43::canonical()

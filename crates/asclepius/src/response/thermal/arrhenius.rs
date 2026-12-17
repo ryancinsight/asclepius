@@ -1,3 +1,4 @@
+use aequitas::systems::si::constants::MOLAR_GAS_CONSTANT;
 use aequitas::systems::si::quantities::{
     Dimensionless, MolarEnergy, MolarHeatCapacity, ReciprocalTime, ThermodynamicTemperature, Time,
 };
@@ -40,18 +41,112 @@ pub struct ArrheniusDamage<T, P = T> {
     gas_constant: MolarHeatCapacity<P>,
 }
 
+fn assemble<T, P: RealField>(
+    frequency_factor: ReciprocalTime<P>,
+    activation_energy: MolarEnergy<P>,
+    gas_constant: MolarHeatCapacity<P>,
+) -> Result<ArrheniusDamage<T, P>, InvalidValue<P>> {
+    validation::positive(ValueKind::FrequencyFactor, *frequency_factor.as_base())?;
+    validation::positive(ValueKind::ActivationEnergy, *activation_energy.as_base())?;
+    validation::positive(ValueKind::GasConstant, *gas_constant.as_base())?;
+    Ok(ArrheniusDamage {
+        sample: core::marker::PhantomData,
+        frequency_factor,
+        activation_energy,
+        gas_constant,
+    })
+}
+
 impl<T: RealField> ArrheniusDamage<T> {
-    /// Construct a law with the sample precision for all three parameters.
+    /// Construct a law with the sample precision for both kinetic parameters.
+    ///
+    /// The molar gas constant is [`MOLAR_GAS_CONSTANT`], in the sample
+    /// precision. A coefficient published against a rounded or non-SI `R`
+    /// uses [`ArrheniusDamage::with_gas_constant`]. Split parameter precision
+    /// still passes `R` to [`ArrheniusDamage::with_parameter_precision`].
     ///
     /// # Errors
     ///
-    /// Rejects non-positive or non-finite parameters.
+    /// Rejects a non-positive or non-finite frequency factor or activation
+    /// energy.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use aequitas::systems::si::constants::MOLAR_GAS_CONSTANT;
+    /// use aequitas::systems::si::quantities::{MolarEnergy, ReciprocalTime};
+    /// use asclepius::response::thermal::ArrheniusDamage;
+    ///
+    /// let law = ArrheniusDamage::new(
+    ///     ReciprocalTime::from_base(1.0_f64),
+    ///     MolarEnergy::from_base(1.0),
+    /// )?;
+    /// assert_eq!(
+    ///     law.gas_constant().into_base().to_bits(),
+    ///     MOLAR_GAS_CONSTANT.into_base().to_bits()
+    /// );
+    /// # Ok::<(), asclepius::InvalidValue<f64>>(())
+    /// ```
+    ///
+    /// The gas constant is not a third positional argument:
+    ///
+    /// ```compile_fail,E0061
+    /// use aequitas::systems::si::quantities::{
+    ///     MolarEnergy, MolarHeatCapacity, ReciprocalTime,
+    /// };
+    /// use asclepius::response::thermal::ArrheniusDamage;
+    ///
+    /// let _ = ArrheniusDamage::new(
+    ///     ReciprocalTime::from_base(1.0_f64),
+    ///     MolarEnergy::from_base(1.0),
+    ///     MolarHeatCapacity::from_base(8.314),
+    /// );
+    /// ```
     pub fn new(
+        frequency_factor: ReciprocalTime<T>,
+        activation_energy: MolarEnergy<T>,
+    ) -> Result<Self, InvalidValue<T>> {
+        Self::with_gas_constant(
+            frequency_factor,
+            activation_energy,
+            MOLAR_GAS_CONSTANT.cast(),
+        )
+    }
+
+    /// Construct a law with an explicit molar gas constant.
+    ///
+    /// Use this when a published coefficient was identified with a rounded
+    /// or non-SI `R`. [`MOLAR_GAS_CONSTANT`] is the SI value;
+    /// [`ArrheniusDamage::new`] uses it. A different `R` changes `Ea/(R T)`
+    /// and therefore the rate. The parameter precision here is the sample
+    /// precision. A different parameter scalar uses
+    /// [`ArrheniusDamage::with_parameter_precision`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidValue`] when any parameter is not finite and positive.
+    ///
+    /// # Examples
+    ///
+    /// The activation energy and the gas constant do not substitute for each
+    /// other. The call below swaps those two arguments:
+    ///
+    /// ```compile_fail,E0308
+    /// use aequitas::systems::si::quantities::{MolarEnergy, MolarHeatCapacity, ReciprocalTime};
+    /// use asclepius::response::thermal::ArrheniusDamage;
+    ///
+    /// let _ = ArrheniusDamage::with_gas_constant(
+    ///     ReciprocalTime::from_base(1.0_f64),
+    ///     MolarHeatCapacity::from_base(8.314),
+    ///     MolarEnergy::from_base(628_000.0),
+    /// );
+    /// ```
+    pub fn with_gas_constant(
         frequency_factor: ReciprocalTime<T>,
         activation_energy: MolarEnergy<T>,
         gas_constant: MolarHeatCapacity<T>,
     ) -> Result<Self, InvalidValue<T>> {
-        Self::with_parameter_precision(frequency_factor, activation_energy, gas_constant)
+        assemble(frequency_factor, activation_energy, gas_constant)
     }
 
     /// Convert accumulated damage to surviving fraction.
@@ -77,7 +172,9 @@ impl<T: RealField, P: RealField> ArrheniusDamage<T, P> {
     /// Observations and results use the sample scalar `T`. Published
     /// prefactors can exceed binary32, so `ArrheniusDamage::<f32, f64>`
     /// keeps binary64 parameters for binary32 observations. Supply the
-    /// original quantities before any narrowing conversion.
+    /// original quantities before any narrowing conversion. Pass
+    /// [`MOLAR_GAS_CONSTANT`] cast into `P` for the SI gas constant;
+    /// [`ArrheniusDamage::new`] does that when both scalars match.
     ///
     /// # Errors
     ///
@@ -87,15 +184,7 @@ impl<T: RealField, P: RealField> ArrheniusDamage<T, P> {
         activation_energy: MolarEnergy<P>,
         gas_constant: MolarHeatCapacity<P>,
     ) -> Result<Self, InvalidValue<P>> {
-        validation::positive(ValueKind::FrequencyFactor, *frequency_factor.as_base())?;
-        validation::positive(ValueKind::ActivationEnergy, *activation_energy.as_base())?;
-        validation::positive(ValueKind::GasConstant, *gas_constant.as_base())?;
-        Ok(Self {
-            sample: core::marker::PhantomData,
-            frequency_factor,
-            activation_energy,
-            gas_constant,
-        })
+        assemble(frequency_factor, activation_energy, gas_constant)
     }
 
     /// Return the frequency factor.

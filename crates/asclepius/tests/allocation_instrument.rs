@@ -15,7 +15,7 @@ use aequitas::systems::si::{
         AbsorbedDose, MolarEnergy, MolarHeatCapacity, ReciprocalTime, ThermodynamicTemperature,
         Time,
     },
-    units::Second,
+    units::{DegreeCelsius, Second},
 };
 use asclepius::{
     BiologicalResponse, DamageIntegral, EquivalentExposure, Gamma50, Tissue,
@@ -68,7 +68,6 @@ fn borrowed_tissue_window() {
 /// Lazily consumed Celsius temperature stream: single-step conversion and
 /// the canonical CEM43 integral without allocating inside the window.
 fn lazy_temperature_window() {
-    const KELVIN_OFFSET: f64 = 273.15;
     let celsius = [42.0_f64, 43.0, 44.0];
 
     let (exposure, delta) = measure(|| {
@@ -76,7 +75,7 @@ fn lazy_temperature_window() {
             celsius
                 .iter()
                 .copied()
-                .map(|value| ThermodynamicTemperature::from_base(value + KELVIN_OFFSET)),
+                .map(ThermodynamicTemperature::from_affine_unit::<DegreeCelsius>),
             Time::from_unit::<Second>(60.0),
         )
         .expect("valid stream");
@@ -98,7 +97,7 @@ fn thermal_integration_writes_caller_storage_without_allocating() {
     tracing::subscriber::with_default(subscriber, || {
         let (cem, damage, samples, step) = info_span!("arrange").in_scope(|| {
             let cem = Cem43::<f64>::canonical();
-            let damage = ArrheniusDamage::new(
+            let damage = ArrheniusDamage::with_gas_constant(
                 ReciprocalTime::from_base(32.0),
                 MolarEnergy::from_base(1000.0),
                 MolarHeatCapacity::from_base(8.0),

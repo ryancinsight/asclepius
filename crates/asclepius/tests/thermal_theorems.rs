@@ -48,7 +48,7 @@ fn cumulative_cem_and_arrhenius_outputs_are_monotone() {
         .expect("valid history");
     assert!(exposure.windows(2).all(|window| window[0] <= window[1]));
 
-    let arrhenius = ArrheniusDamage::new(
+    let arrhenius = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_unit::<PerSecond>(2.0),
         MolarEnergy::from_unit::<JoulePerMole>(1.0),
         MolarHeatCapacity::from_unit::<JoulePerMoleKelvin>(1.0),
@@ -105,7 +105,7 @@ fn lazy_temperature_stream_matches_borrowed_history() {
         expected.get().into_base().to_bits()
     );
 
-    let arrhenius = ArrheniusDamage::new(
+    let arrhenius = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_unit::<PerSecond>(2.0),
         MolarEnergy::from_unit::<JoulePerMole>(1.0),
         MolarHeatCapacity::from_unit::<JoulePerMoleKelvin>(1.0),
@@ -146,7 +146,7 @@ fn single_increment_matches_singleton_history() {
             .to_bits()
     );
 
-    let arrhenius = ArrheniusDamage::new(
+    let arrhenius = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_unit::<PerSecond>(2.0),
         MolarEnergy::from_unit::<JoulePerMole>(1.0),
         MolarHeatCapacity::from_unit::<JoulePerMoleKelvin>(1.0),
@@ -177,7 +177,7 @@ fn thermal_laws_reject_invalid_boundaries() {
         .is_err()
     );
     assert!(
-        ArrheniusDamage::new(
+        ArrheniusDamage::<f64>::with_gas_constant(
             ReciprocalTime::from_base(0.0_f64),
             MolarEnergy::from_base(1.0),
             MolarHeatCapacity::from_base(1.0),
@@ -217,4 +217,37 @@ fn thermal_laws_reject_invalid_boundaries() {
             actual: 0,
         })
     );
+}
+
+#[test]
+fn canonical_reference_matches_forty_three_celsius() {
+    use aequitas::systems::si::units::{DegreeCelsius, Kelvin};
+
+    let wide = Cem43::<f64>::canonical().reference();
+    assert_eq!(
+        wide.into_base().to_bits(),
+        ThermodynamicTemperature::from_affine_unit::<DegreeCelsius>(43.0_f64)
+            .into_base()
+            .to_bits()
+    );
+    assert_eq!(
+        wide.into_base().to_bits(),
+        ThermodynamicTemperature::from_unit::<Kelvin>(316.15_f64)
+            .into_base()
+            .to_bits()
+    );
+    let hotter = ThermodynamicTemperature::from_unit::<Kelvin>(317.15_f64);
+    assert_eq!(
+        (wide - hotter).in_unit::<Kelvin>().to_bits(),
+        (-1.0_f64).to_bits()
+    );
+
+    let narrow = Cem43::<f32>::canonical().reference();
+    assert_eq!(
+        narrow.into_base().to_bits(),
+        ThermodynamicTemperature::<f32>::from_affine_unit::<DegreeCelsius>(43.0)
+            .into_base()
+            .to_bits()
+    );
+    assert_eq!(narrow.into_base().to_bits(), 316.15_f32.to_bits());
 }

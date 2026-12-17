@@ -1,7 +1,6 @@
 use aequitas::systems::si::quantities::Time;
-use aequitas::systems::si::{dimensions, units::Minute};
-use aequitas::unit::LinearUnit;
-use eunomia::{NumericElement, RealField};
+use aequitas::systems::si::units::Minute;
+use eunomia::{NumericElement, RealField, UnitScalar};
 
 use super::{InvalidValue, ValueKind, validation};
 
@@ -43,25 +42,31 @@ impl<T: RealField> EquivalentExposure<T> {
         self.0
     }
 
-    /// Return the equivalent exposure in CEM43 minutes (`s / 60`).
+    /// Return the equivalent exposure in CEM43 minutes.
+    ///
+    /// The conversion is [`Time::in_unit`]`<`[`Minute`]`>`.
     #[must_use]
-    pub fn in_cem43_minutes(self) -> T {
-        self.0.into_base() / seconds_per_minute()
+    pub fn in_cem43_minutes(self) -> T
+    where
+        T: UnitScalar,
+    {
+        self.0.in_unit::<Minute>()
     }
 
     /// Validate and construct an equivalent exposure from CEM43 minutes.
     ///
+    /// The conversion is [`Time::from_unit`]`<`[`Minute`]`>` before the
+    /// non-negative check, so a rejected value is in seconds, the unit
+    /// [`ValueKind::EquivalentExposure`] names.
+    ///
     /// # Errors
     ///
     /// Returns [`InvalidValue`] when `minutes` is negative or non-finite, or
-    /// overflows SI base seconds. The rejected value is reported in seconds,
-    /// the unit [`ValueKind::EquivalentExposure`] names.
-    pub fn from_cem43_minutes(minutes: T) -> Result<Self, InvalidValue<T>> {
-        Self::new(Time::from_base(minutes * seconds_per_minute()))
+    /// overflows SI base seconds.
+    pub fn from_cem43_minutes(minutes: T) -> Result<Self, InvalidValue<T>>
+    where
+        T: UnitScalar,
+    {
+        Self::new(Time::from_unit::<Minute>(minutes))
     }
-}
-
-/// Seconds in one CEM43 minute, from aequitas' `Minute` unit.
-fn seconds_per_minute<T: RealField>() -> T {
-    T::from_f64(<Minute as LinearUnit<dimensions::Time>>::SCALE)
 }
