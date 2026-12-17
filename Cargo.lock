@@ -61,6 +61,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aequitas"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe41f8003444281beb1724a105e7e98b991978a581474588614d9fb23fa4fff8"
+dependencies = [
+ "eunomia",
+ "typenum",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -112,9 +122,9 @@ dependencies = [
 
 [[package]]
 name = "asclepius"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
- "aequitas",
+ "aequitas 0.12.0",
  "eunomia",
  "mnemosyne-memory",
  "proptest",
@@ -124,9 +134,9 @@ dependencies = [
 
 [[package]]
 name = "asclepius-coeus"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
- "aequitas",
+ "aequitas 0.12.0",
  "asclepius",
  "coeus-autograd",
  "coeus-core",
@@ -613,7 +623,7 @@ version = "0.53.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "241e56733b7e11d1db6d7aeecd1e9bb7ace2907e64ac605b128714ae237a0a57"
 dependencies = [
- "aequitas",
+ "aequitas 0.11.0",
  "eunomia",
  "mnemosyne-memory",
  "serde",

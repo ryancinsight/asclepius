@@ -126,11 +126,15 @@ borrowed `TemperatureHistory` and generic `TemperatureSamples<I, T>`.
 The iterator stays inline and monomorphizes into the same integration kernel.
 
 Arrhenius rates and increments use binary64 intermediates, with a single
-conversion to the sample scalar before ordered accumulation. For published
-parameters exceeding binary32, use
+conversion to the sample scalar before ordered accumulation. `new` takes the
+frequency factor and activation energy and uses aequitas
+`MOLAR_GAS_CONSTANT`. A coefficient fit at a rounded `R`, with the same
+precision for samples and parameters, uses `with_gas_constant(a, ea, gas)`.
+For published parameters exceeding binary32, use
 `ArrheniusDamage::<f32, f64>::with_parameter_precision(a, ea, gas)` with typed
-binary64 quantities. The constructor is generic over the parameter scalar, so
-the returned `ArrheniusDamage<f32, f64>` retains all three inputs.
+binary64 quantities, passing `MOLAR_GAS_CONSTANT` when the fit used the SI
+constant. The constructor is generic over the parameter scalar, so the
+returned `ArrheniusDamage<f32, f64>` retains all three inputs.
 The original `new` keeps the observation and parameter types identical.
 A rate that overflows the result type returns `NonFiniteResult`. A finite
 increment can still be evaluated independently. True underflow rounds to zero.

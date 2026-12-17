@@ -22,7 +22,7 @@ fn traced(body: impl FnOnce()) {
 }
 
 fn arrhenius<T: RealField>(frequency: T, energy: T) -> ArrheniusDamage<T> {
-    ArrheniusDamage::new(
+    ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_base(frequency),
         MolarEnergy::from_base(energy),
         MolarHeatCapacity::from_base(<T as NumericElement>::ONE),

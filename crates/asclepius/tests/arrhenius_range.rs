@@ -18,7 +18,7 @@ fn law(a: f64, e: f64, r: f64) -> ArrheniusDamage<f32, f64> {
 
 #[test]
 fn representable_prefactor_survives_underflow() {
-    let model = ArrheniusDamage::new(
+    let model = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_base(3e38_f32),
         MolarEnergy::from_base(304_679.0),
         MolarHeatCapacity::from_base(8.314),
@@ -73,7 +73,7 @@ fn published_endpoints_use_distinct_parameters() {
                 .to_bits(),
             rate.to_bits()
         );
-        let double = ArrheniusDamage::new(
+        let double = ArrheniusDamage::with_gas_constant(
             ReciprocalTime::from_base(a),
             MolarEnergy::from_base(e),
             MolarHeatCapacity::from_base(8.314),
@@ -131,7 +131,7 @@ fn rate_and_increment_have_separate_range_limits() {
 #[test]
 fn binary64_extremes_keep_recoverable_products() {
     let model = |a: f64, e, r| {
-        ArrheniusDamage::new(
+        ArrheniusDamage::with_gas_constant(
             ReciprocalTime::from_base(a),
             MolarEnergy::from_base(e),
             MolarHeatCapacity::from_base(r),
@@ -164,7 +164,7 @@ fn skin_damage_is_invariant_to_temperature_and_time_units() {
     };
     // Cain et al., doi:10.1117/1.2338815, skin coefficients.
     // 60 degrees Celsius is an arithmetic fixture, not a measured threshold.
-    let model = ArrheniusDamage::new(
+    let model = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_unit::<PerSecond>(3.1e98_f64),
         MolarEnergy::from_unit::<JoulePerMole>(628_000.),
         MolarHeatCapacity::from_unit::<JoulePerMoleKelvin>(8.314),
@@ -184,4 +184,72 @@ fn skin_damage_is_invariant_to_temperature_and_time_units() {
     for damage in [absolute, affine] {
         assert!((damage.get() / 63.348_977_719_613_52 - 1.).abs() < 256. * f64::EPSILON);
     }
+}
+
+#[test]
+fn default_constructors_use_the_molar_gas_constant() {
+    use aequitas::systems::si::constants::MOLAR_GAS_CONSTANT;
+
+    let frequency = ReciprocalTime::from_base(3.1e98_f64);
+    let energy = MolarEnergy::from_base(628_000.0);
+    let temperature = Kelvin::from_base(333.15);
+    let by_constant = ArrheniusDamage::new(frequency, energy).expect("si constant");
+    let explicit = ArrheniusDamage::with_gas_constant(frequency, energy, MOLAR_GAS_CONSTANT)
+        .expect("explicit constant");
+    assert_eq!(
+        by_constant.gas_constant().into_base().to_bits(),
+        MOLAR_GAS_CONSTANT.into_base().to_bits()
+    );
+    assert_eq!(
+        by_constant
+            .rate(temperature)
+            .expect("rate")
+            .into_base()
+            .to_bits(),
+        explicit
+            .rate(temperature)
+            .expect("rate")
+            .into_base()
+            .to_bits()
+    );
+
+    let widened = ArrheniusDamage::<f32, f64>::with_parameter_precision(
+        frequency,
+        energy,
+        MOLAR_GAS_CONSTANT,
+    )
+    .expect("binary64 parameters");
+    assert_eq!(
+        widened.gas_constant().into_base().to_bits(),
+        MOLAR_GAS_CONSTANT.into_base().to_bits()
+    );
+    let sample = Kelvin::from_base(333.15_f32);
+    let widened_rate = widened.rate(sample).expect("widened rate").into_base();
+    let same_precision = ArrheniusDamage::<f32, f64>::with_parameter_precision(
+        frequency,
+        energy,
+        MOLAR_GAS_CONSTANT,
+    )
+    .expect("explicit widened constant");
+    assert_eq!(
+        widened_rate.to_bits(),
+        same_precision
+            .rate(sample)
+            .expect("rate")
+            .into_base()
+            .to_bits()
+    );
+}
+
+#[test]
+fn rejected_gas_constant_names_its_unit() {
+    let err = ArrheniusDamage::with_gas_constant(
+        ReciprocalTime::from_base(1.0_f64),
+        MolarEnergy::from_base(1.0),
+        MolarHeatCapacity::from_base(-1.0),
+    )
+    .expect_err("negative gas constant");
+    assert_eq!(err.kind(), ValueKind::GasConstant);
+    assert_eq!(err.value().to_bits(), (-1.0_f64).to_bits());
+    assert!(err.to_string().contains("J/(mol*K)"), "{err}");
 }

@@ -13,7 +13,7 @@ categories = ["no-std", "science"]
 publish = true
 
 [dependencies]
-aequitas = { version = "0.11.0", default-features = false }
+aequitas = { version = "0.12.0", default-features = false }
 eunomia = { version = "0.13.0", default-features = false }
 
 [dev-dependencies]
