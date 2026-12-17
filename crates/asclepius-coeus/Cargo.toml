@@ -22,8 +22,8 @@ coeus-tensor = { version = "0.16.0" }
 
 [dev-dependencies]
 mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", default-features = false }
-tracing = "0.1"
-tracing-subscriber = "0.3"
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
 
 [lints]
 workspace = true
