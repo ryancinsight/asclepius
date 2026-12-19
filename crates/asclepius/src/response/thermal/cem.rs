@@ -1,8 +1,8 @@
 use aequitas::systems::si::{
-    quantities::{Dimensionless, ReciprocalTemperature, ThermodynamicTemperature, Time},
-    units::Kelvin,
+    quantities::{Dimensionless, ThermodynamicTemperature, Time},
+    units::{DegreeCelsius, Kelvin},
 };
-use eunomia::{NumericElement, RealField, UnitScalar};
+use eunomia::{RealField, UnitScalar};
 
 use crate::{
     BiologicalResponse,
@@ -60,10 +60,15 @@ impl<T: RealField + UnitScalar> Cem43<T> {
     }
 
     /// Construct the Sapareto-Dewey 43 degree Celsius convention.
+    ///
+    /// The reference is `43 °C` through [`DegreeCelsius`], the affine Celsius
+    /// unit. A one-degree Celsius interval equals one kelvin.
     #[must_use]
     pub fn canonical() -> Self {
         Self {
-            reference: ThermodynamicTemperature::from_unit::<Kelvin>(T::from_f64(316.15)),
+            reference: ThermodynamicTemperature::from_affine_unit::<DegreeCelsius>(T::from_f64(
+                43.0,
+            )),
             at_or_above: CompensationFactor::from_validated(T::from_f64(0.5)),
             below: CompensationFactor::from_validated(T::from_f64(0.25)),
         }
@@ -178,14 +183,16 @@ impl<T: RealField + UnitScalar> Cem43<T> {
     // specializations. Inlining this boundary regresses binary64 throughput.
     #[inline(never)]
     fn rate_validated(&self, temperature: ThermodynamicTemperature<T>) -> Dimensionless<T> {
-        let inverse_kelvin = ReciprocalTemperature::from_base(<T as NumericElement>::ONE);
         let factor = if temperature >= self.reference {
             self.at_or_above.get()
         } else {
             self.below.get()
         };
-        let exponent: Dimensionless<T> = inverse_kelvin * (self.reference - temperature);
-        Dimensionless::from_base(factor.powf(exponent.into_base()))
+        // R is per degree. The exponent is the temperature difference in
+        // kelvin, which is the same number of degrees Celsius. `Kelvin` on a
+        // difference does not apply the ice-point offset.
+        let exponent = (self.reference - temperature).in_unit::<Kelvin>();
+        Dimensionless::from_base(factor.powf(exponent))
     }
 }
 

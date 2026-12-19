@@ -118,7 +118,7 @@ fn long_binary32_arrhenius_history_is_not_biased() {
     // rate 32 exp(-1140 / 316.15) ~ 0.87 1/s, so one hour at 1 ms sums
     // 3.6e6 increments of only a few ulp of the total, each rounded the same
     // way by a plain sum.
-    let damage = ArrheniusDamage::new(
+    let damage = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_base(32.0_f32),
         MolarEnergy::from_base(1140.0),
         MolarHeatCapacity::from_base(1.0),

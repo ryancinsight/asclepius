@@ -270,7 +270,10 @@ fn signed_negative_zero_dose_and_midpoint_underflow_stay_well_defined() {
 
 #[test]
 fn dimensionless_wrappers_and_unit_displays_preserve_contracts() {
-    use aequitas::systems::si::quantities::{Dimensionless, Time};
+    use aequitas::systems::si::{
+        quantities::{Dimensionless, Time},
+        units::Minute,
+    };
     use asclepius::{EquivalentExposure, Probability, ValueKind};
 
     let dim = Dimensionless::from_base(0.25_f64);
@@ -281,8 +284,28 @@ fn dimensionless_wrappers_and_unit_displays_preserve_contracts() {
     );
 
     let exposure = EquivalentExposure::from_cem43_minutes(2.5_f64).expect("valid minutes");
+    let via_minute = Time::from_unit::<Minute>(2.5_f64);
     assert_eq!(exposure.get(), Time::from_base(150.0));
+    assert_eq!(
+        exposure.get().into_base().to_bits(),
+        via_minute.into_base().to_bits()
+    );
     assert_eq!(exposure.in_cem43_minutes().to_bits(), 2.5_f64.to_bits());
+    assert_eq!(
+        exposure.in_cem43_minutes().to_bits(),
+        via_minute.in_unit::<Minute>().to_bits()
+    );
+    let third = 1.0_f64 / 3.0;
+    let odd = EquivalentExposure::from_cem43_minutes(third).expect("valid minutes");
+    let odd_time = Time::from_unit::<Minute>(third);
+    assert_eq!(
+        odd.get().into_base().to_bits(),
+        odd_time.into_base().to_bits()
+    );
+    assert_eq!(
+        odd.in_cem43_minutes().to_bits(),
+        odd_time.in_unit::<Minute>().to_bits()
+    );
     // #146: a negative minute count is reported in the unit the kind names.
     let err = EquivalentExposure::from_cem43_minutes(-2.5_f64).expect_err("negative minutes");
     assert_eq!(err.kind(), ValueKind::EquivalentExposure);

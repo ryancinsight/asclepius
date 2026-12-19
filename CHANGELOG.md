@@ -6,6 +6,40 @@ All externally observable changes are recorded here.
 
 ### Breaking
 
+- [minor] Require aequitas 0.12 on the law crates. Public quantities
+  (`AbsorbedDose`, `Time`, `ThermodynamicTemperature`, and the rest of the
+  law boundary) are the aequitas 0.12 types. `asclepius` and
+  `asclepius-coeus` move from 0.6.0 to 0.7.0. `leto` 0.53, reached through
+  Coeus 0.16, still requires aequitas `^0.11`, so this workspace lock holds
+  both until a Leto release accepts 0.12. The copies do not meet: Coeus
+  tensors are bare `f64`, and Asclepius quantities stay on 0.12.
+- [minor] `ArrheniusDamage::new` takes the frequency factor and the
+  activation energy and uses
+  `aequitas::systems::si::constants::MOLAR_GAS_CONSTANT`. A rounded or
+  non-SI gas constant at the sample precision is
+  `ArrheniusDamage::with_gas_constant`. Replace `new(a, ea, r)` with
+  `with_gas_constant(a, ea, r)` to keep a law that was fit at that `R`.
+  `with_parameter_precision(a, ea, r)` is unchanged and is the constructor
+  for a parameter scalar other than the sample scalar. Downstream `kwavers`
+  (`kwavers-physics` thermal ablation kinetics and `kwavers-python` thermal
+  response) passes an explicit gas constant and must call
+  `with_gas_constant` when it adopts 0.7.0. The Coeus adapter's function
+  signatures are unchanged. (#146)
+
+### Changed
+
+- [patch] `Cem43::canonical` reads 43 °C through aequitas `DegreeCelsius`.
+  The Sapareto–Dewey exponent is the temperature difference in kelvin, and
+  CEM43 minute conversions use `Time::from_unit::<Minute>` and
+  `in_unit::<Minute>`, so those helpers require `UnitScalar` (`f32` and
+  `f64` already implement it). The canonical reference, the per-degree
+  rates, and the minute helpers keep their previous binary64 and binary32
+  values. (#146)
+
+## [0.6.0]
+
+### Breaking
+
 - [major] Require aequitas 0.11 and eunomia 0.13. Consumers must resolve
   aequitas 0.11 and eunomia 0.13 in the same graph; aequitas quantities and
   the eunomia `RealField`/`UnitScalar` bounds carried across this crate's

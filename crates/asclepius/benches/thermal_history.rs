@@ -32,7 +32,7 @@ fn measure<T>(scalar: &str, samples: usize, path: &str, mut evaluate: impl FnMut
 
 fn measure_histories<T: RealField + UnitScalar>(scalar: &str, samples: usize) {
     let cem = Cem43::<T>::canonical();
-    let damage = ArrheniusDamage::new(
+    let damage = ArrheniusDamage::with_gas_constant(
         ReciprocalTime::from_base(T::from_f64(1_000.0)),
         MolarEnergy::from_base(T::from_f64(20_000.0)),
         MolarHeatCapacity::from_base(T::from_f64(8.0)),
