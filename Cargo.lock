@@ -52,16 +52,6 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "aequitas"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f6e3faed630fb2e7b938e5aea5164ac71cfb2a562ee6935e810d930ac2e18c7a"
-dependencies = [
- "eunomia",
- "typenum",
-]
-
-[[package]]
-name = "aequitas"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fe41f8003444281beb1724a105e7e98b991978a581474588614d9fb23fa4fff8"
@@ -81,9 +71,9 @@ dependencies = [
 
 [[package]]
 name = "apollo-fft"
-version = "0.33.0"
+version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a84f040d9d2f74b7a1e29569c7a5c2332334b6726a6742dee1fc1b496da74e5f"
+checksum = "7cd657b2942068fa7906de6256f4937b1b5ca60bafb2fef46bc6484325c0c914"
 dependencies = [
  "apollo-fft-macros",
  "apollo-leto-interop",
@@ -102,29 +92,29 @@ dependencies = [
 
 [[package]]
 name = "apollo-fft-macros"
-version = "0.3.1"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2ade6ea88bf415b69b250b22de53636194906f23b3f7c294b73aa4b6517997f"
+checksum = "56f238ec8090e18d1242a94e3df33cfcf2cb0549ff62472a1d467ada4cfc2656"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "apollo-leto-interop"
-version = "0.23.0"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8de7563898fb839aca9cab3a51196d5fded2242461cea380fc81af326e9e0bef"
+checksum = "13f3f15e892003089c3551218e23730b31bfa10bae1a43fd6403b5bad2bd44dd"
 dependencies = [
  "leto",
 ]
 
 [[package]]
 name = "asclepius"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
- "aequitas 0.12.0",
+ "aequitas",
  "eunomia",
  "mnemosyne-memory 0.12.0",
  "proptest",
@@ -134,9 +124,9 @@ dependencies = [
 
 [[package]]
 name = "asclepius-coeus"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
- "aequitas 0.12.0",
+ "aequitas",
  "asclepius",
  "coeus-autograd",
  "coeus-core",
@@ -293,9 +283,9 @@ dependencies = [
 
 [[package]]
 name = "coeus-autograd"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57ebb6057f38e9da3b077369269c000bbb40d373a4c5dd80ef9fc7007fdec717"
+checksum = "4be0e7eb91241cf03dc66225a2a203f8c551bb4c08fdf5e8d894641e8b63e765"
 dependencies = [
  "apollo-fft",
  "coeus-core",
@@ -311,9 +301,9 @@ dependencies = [
 
 [[package]]
 name = "coeus-core"
-version = "0.16.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bfe2a51d147c8c6ca7a07ba7dba1667f58eea408d2b78fb4820324228b5f54a0"
+checksum = "375c35d008d91ba6b0f86b67e00a3defedabf5c1015b6608f767bdae98e22b06"
 dependencies = [
  "eunomia",
  "hermes-simd",
@@ -326,9 +316,9 @@ dependencies = [
 
 [[package]]
 name = "coeus-cpu"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74879ccc26e8c9b0e20b62158116715230451826f4d6f03df67fee84e0187af6"
+checksum = "58c32111bb90f105e22ace78b10e7ebb8d331f29249b8959bf49f0fe6b56eafe"
 dependencies = [
  "coeus-core",
  "leto",
@@ -337,10 +327,11 @@ dependencies = [
 
 [[package]]
 name = "coeus-ops"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62eb25a3715d37ef2467576653f41fd009cc27ad82c4835d1d6e8925b02b45c9"
+checksum = "fb78f80e23797e6e245346af7ed2a86fa3426de6a407a64e949d8daa2ec10ac4"
 dependencies = [
+ "aequitas",
  "coeus-core",
  "coeus-cpu",
  "coeus-sparse",
@@ -354,9 +345,9 @@ dependencies = [
 
 [[package]]
 name = "coeus-sparse"
-version = "0.16.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7ababac674f5d6033b42272de6da65ed20b8633340ec0cf0a3e70eff54b6552"
+checksum = "0754d93982e9ee38de3195aca3efc263994ba8f665c9498f4203285dbdfe1ab0"
 dependencies = [
  "coeus-core",
  "coeus-tensor",
@@ -366,9 +357,9 @@ dependencies = [
 
 [[package]]
 name = "coeus-tensor"
-version = "0.16.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94c404ef466ba8348224f76655f156e1c61dd5372336de41299f6f0b65776658"
+checksum = "8b9dd2fedd8df32798f87f0650d91f123289a1e103fc36313f25a01ec303c3a4"
 dependencies = [
  "coeus-core",
  "coeus-cpu",
@@ -411,9 +402,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.6"
+version = "0.13.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f4f8f581d6b2b831ab7b3df301391efeab795c5436c176f13851893a1eb785"
+checksum = "3aedb315988503dd13b9cd255f4dfedbec7943cf1cc9decfd5b0a63bb373c673"
 dependencies = [
  "bytemuck",
  "libm",
@@ -615,11 +606,11 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "leto"
-version = "0.53.0"
+version = "0.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "241e56733b7e11d1db6d7aeecd1e9bb7ace2907e64ac605b128714ae237a0a57"
+checksum = "e0c0bd51a8bb5cd7b2f561099f5632cdb4f7bd9876e04982de335ed87b31c0e9"
 dependencies = [
- "aequitas 0.11.0",
+ "aequitas",
  "eunomia",
  "mnemosyne-memory 0.11.0",
  "serde",
@@ -628,10 +619,11 @@ dependencies = [
 
 [[package]]
 name = "leto-ops"
-version = "0.53.2"
+version = "0.56.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9fc5677389c203ebef8edc2fcf9ddd0f955acd8401552c555f94f95df9e9264"
+checksum = "9e8193f247a07276a15ef00518e489adc0df4f35a7b98f727d23060d199d5d2b"
 dependencies = [
+ "aequitas",
  "eunomia",
  "hermes-simd",
  "leto",
@@ -661,9 +653,9 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "lock_api"
-version = "0.4.14"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
 dependencies = [
  "scopeguard",
 ]
@@ -1159,9 +1151,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "parking_lot"
-version = "0.12.5"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
+checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
 dependencies = [
  "lock_api",
  "parking_lot_core",
@@ -1169,11 +1161,10 @@ dependencies = [
 
 [[package]]
 name = "parking_lot_core"
-version = "0.9.12"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
+checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
 dependencies = [
- "cfg-if",
  "libc",
  "redox_syscall",
  "smallvec",
@@ -1367,9 +1358,9 @@ dependencies = [
 
 [[package]]
 name = "redox_syscall"
-version = "0.5.18"
+version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
+checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags",
 ]
