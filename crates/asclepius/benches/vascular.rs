@@ -17,7 +17,12 @@ fn streamed(inputs: &[f64]) -> f64 {
         let at = Time::from_base(seconds);
         let increment = DoseIncrement::new(Dimensionless::from_base(dose)).expect("dose");
         vessel.expose(at, increment).expect("event");
-        result += vessel.evaluate(at).expect("sample").flow.ratio().into_base();
+        result += vessel
+            .evaluate(at)
+            .expect("sample")
+            .flow
+            .ratio()
+            .into_base();
         seconds += 15.0;
     }
     result

@@ -50,6 +50,10 @@ Tests choose b = 0.84 and tau = 12 minutes. They use the three pressure labels
 This does not reconstruct measured cavitation. Agreement within 2e-14 absolute
 in f64 for identical local histories follows from parallel normalization.
 That tolerance tests implementation consistency. It has no statistical meaning.
+With two equal-weight targets two minutes apart at the highest input, regional
+flow at the second event is 0.952649 while the second target alone is still
+at baseline. Even in this simple model, strategy agreement depends on timing
+and the chosen region.
 
 | MPa label | Minimum d/d0 | Minimum Q/Q0 | Q/Q0 at 120 min |
 | --- | ---: | ---: | ---: |
@@ -82,7 +86,7 @@ the receiver clamps negative powers and can return zeros for invalid timing.
 Do not infer stable/inertial weights or reuse BBB closure times.
 
 To reproduce, check out ryancinsight/kwavers at
-`f38051c6141e5803c88d310dc530e724bab1fd97` into `interop/kwavers-source`.
-In `interop/kwavers`, copy `../kwavers-source/Cargo.lock` to `Cargo.lock` and run
+`f38051c6141e5803c88d310dc530e724bab1fd97` beside Asclepius in `../kwavers`.
+In `interop/kwavers`, copy `../../../kwavers/Cargo.lock` to `Cargo.lock` and run
 `cargo run`. Only the standalone harness resolves the additional dependencies.
 The published core has no dependency on Kwavers.

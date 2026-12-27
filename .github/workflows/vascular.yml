@@ -43,17 +43,18 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          path: asclepius
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ryancinsight/kwavers
           ref: f38051c6141e5803c88d310dc530e724bab1fd97
-          path: interop/kwavers-source
+          path: kwavers
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@a5f673d0ba8626c3977bb416a1612774bc82181b
       - name: Exercise the receiver-to-response boundary
-        working-directory: interop/kwavers
+        working-directory: asclepius/interop/kwavers
         run: |
-          cp ../kwavers-source/Cargo.lock Cargo.lock
+          cp ../../../kwavers/Cargo.lock Cargo.lock
           cargo run
           cargo fmt --check

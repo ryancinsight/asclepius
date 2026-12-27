@@ -41,7 +41,8 @@ fn main() -> Result<(), VascularError> {
     let mut seconds = 0.0;
     for pair in cumulative.windows(2) {
         seconds += step.into_base();
-        let increment = EmissionIntegral(pair[1]).increment(EmissionIntegral(pair[0]), reference)?;
+        let previous = EmissionIntegral(pair[0]);
+        let increment = EmissionIntegral(pair[1]).increment(previous, reference)?;
         vessel.expose(Time::from_base(seconds), increment)?;
     }
     let sample = vessel.evaluate(Time::from_base(780.0))?;
@@ -50,7 +51,8 @@ fn main() -> Result<(), VascularError> {
     let expected = 1.0 - 0.16 * tone / (1.0 + tone);
     assert!((sample.diameter.ratio().into_base() - expected).abs() < 1e-14);
     assert!((sample.flow.ratio().into_base() - expected.powi(4)).abs() < 1e-14);
-    assert!(EmissionIntegral(0.0).increment(reference, reference).is_err());
+    let reset = EmissionIntegral(0.0);
+    assert!(reset.increment(reference, reference).is_err());
     println!("Kwavers cumulative emission to relative flow passed");
     Ok(())
 }
