@@ -18,6 +18,8 @@ pub enum VascularError {
     Dose,
     /// The chosen precision cannot represent the normalized dose or state.
     Range,
+    /// Regional weights must be finite and nonnegative with positive total.
+    Weights,
 }
 
 /// One local exposure divided by an explicit reference in the same units.
