@@ -30,6 +30,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@a5f673d0ba8626c3977bb416a1612774bc82181b
         with:
           components: clippy,rustfmt
+      - run: cargo check --locked -p asclepius --no-default-features
       - run: cargo test --locked -p asclepius --test vascular --test allocation_instrument
       - run: cargo bench --locked -p asclepius --bench vascular
       - run: cargo clippy --locked -p asclepius --all-targets -- -D warnings
@@ -47,12 +48,12 @@ jobs:
         with:
           repository: ryancinsight/kwavers
           ref: f38051c6141e5803c88d310dc530e724bab1fd97
-          path: interop/kwavers/kwavers
+          path: interop/kwavers-source
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@a5f673d0ba8626c3977bb416a1612774bc82181b
       - name: Exercise the receiver-to-response boundary
         working-directory: interop/kwavers
         run: |
-          cp kwavers/Cargo.lock Cargo.lock
+          cp ../kwavers-source/Cargo.lock Cargo.lock
           cargo run
           cargo fmt --check

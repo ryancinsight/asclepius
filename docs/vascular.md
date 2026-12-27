@@ -82,7 +82,7 @@ the receiver clamps negative powers and can return zeros for invalid timing.
 Do not infer stable/inertial weights or reuse BBB closure times.
 
 To reproduce, check out ryancinsight/kwavers at
-`f38051c6141e5803c88d310dc530e724bab1fd97` into `interop/kwavers/kwavers`.
-In `interop/kwavers`, copy `kwavers/Cargo.lock` to `Cargo.lock` and run
+`f38051c6141e5803c88d310dc530e724bab1fd97` into `interop/kwavers-source`.
+In `interop/kwavers`, copy `../kwavers-source/Cargo.lock` to `Cargo.lock` and run
 `cargo run`. Only the standalone harness resolves the additional dependencies.
 The published core has no dependency on Kwavers.
