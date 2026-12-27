@@ -124,6 +124,8 @@ fn invalid_events_do_not_mutate_and_zero_stays_exact() {
         assert_eq!(sample.diameter.ratio().into_base().to_bits(), 1.0_f64.to_bits());
         assert_eq!(sample.flow.ratio().into_base().to_bits(), 1.0_f64.to_bits());
     }
+    let tiny = fraction(f64::MIN_POSITIVE);
+    assert_eq!(Segment::new(minutes(1.0), tiny), Err(VascularError::Range));
     let before = segment;
     for bad in [-1.0, f64::INFINITY, f64::NAN] {
         assert!(DoseIncrement::new(fraction(bad)).is_err());

@@ -100,6 +100,7 @@ impl<T: RealField> Segment<T> {
     /// # Errors
     ///
     /// Requires finite positive tau and a finite diameter floor in (0, 1).
+    /// Rejects a floor whose fourth power is indistinguishable from zero.
     pub fn new(tau: Time<T>, floor: Dimensionless<T>) -> Result<Self, VascularError> {
         let tau = tau.into_base();
         let floor = floor.into_base();
@@ -108,6 +109,10 @@ impl<T: RealField> Segment<T> {
         }
         if !floor.is_finite() || floor <= T::ZERO || floor >= T::ONE {
             return Err(VascularError::Floor);
+        }
+        let area = floor * floor;
+        if area * area == T::ZERO {
+            return Err(VascularError::Range);
         }
         Ok(Self {
             tau,
@@ -122,6 +127,9 @@ impl<T: RealField> Segment<T> {
     fn propagate(&self, at: T) -> Result<(T, T), VascularError> {
         if !at.is_finite() || at < self.clock {
             return Err(VascularError::Clock);
+        }
+        if at == self.clock {
+            return Ok((self.drive, self.tone));
         }
         let u = (at - self.clock) / self.tau;
         if !u.is_finite() {
