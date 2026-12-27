@@ -35,11 +35,9 @@ fn pressure_scenarios_have_ordered_nadirs_and_recover_asymptotically() {
         (350_000.0, (0.956_969_372_580_800_7, 0.838_672_020_206_211)),
         (450_000.0, (0.948_622_755_904_757_5, 0.809_793_252_631_029_9)),
     ] {
-        let input = DoseIncrement::relative_to(
-            Pressure::from_base(pa),
-            Pressure::from_base(350_000.0),
-        )
-        .expect("synthetic pressure proxy");
+        let pressure = Pressure::from_base(pa);
+        let reference = Pressure::from_base(350_000.0);
+        let input = DoseIncrement::relative_to(pressure, reference).expect("pressure proxy");
         let mut single = resting();
         single.expose(minutes(0.0), input).expect("single");
         let mut multi = [(resting(), fraction(1.0)), (resting(), fraction(3.0))];
@@ -121,7 +119,10 @@ fn invalid_events_do_not_mutate_and_zero_stays_exact() {
     segment.expose(minutes(2.0), dose(0.0)).expect("zero");
     for at in [2.0, 24.0, 120.0, 1e300] {
         let sample = segment.evaluate(minutes(at)).expect("sample");
-        assert_eq!(sample.diameter.ratio().into_base().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(
+            sample.diameter.ratio().into_base().to_bits(),
+            1.0_f64.to_bits()
+        );
         assert_eq!(sample.flow.ratio().into_base().to_bits(), 1.0_f64.to_bits());
     }
     let tiny = fraction(f64::MIN_POSITIVE);
@@ -132,7 +133,10 @@ fn invalid_events_do_not_mutate_and_zero_stays_exact() {
         assert!(Segment::new(minutes(bad), fraction(0.84)).is_err());
         assert!(Segment::new(minutes(12.0), fraction(bad)).is_err());
         assert!(regional_flow(&[(segment, fraction(bad))], minutes(2.0)).is_err());
-        assert_eq!(segment.expose(minutes(bad), dose(1.0)), Err(VascularError::Clock));
+        assert_eq!(
+            segment.expose(minutes(bad), dose(1.0)),
+            Err(VascularError::Clock)
+        );
     }
     assert!(segment.evaluate(minutes(1.0)).is_err());
     assert_eq!(segment, before);
@@ -143,7 +147,10 @@ fn invalid_events_do_not_mutate_and_zero_stays_exact() {
     assert!(Segment::new(minutes(1.0), fraction(1.0)).is_err());
     segment.expose(minutes(3.0), dose(f64::MAX)).expect("large");
     let full = segment;
-    assert_eq!(segment.expose(minutes(3.0), dose(f64::MAX)), Err(VascularError::Range));
+    assert_eq!(
+        segment.expose(minutes(3.0), dose(f64::MAX)),
+        Err(VascularError::Range)
+    );
     assert_eq!(segment, full);
     let tail = segment.evaluate(minutes(12_003.0)).expect("large tail");
     close(tail.flow.ratio().into_base(), 1.0);
@@ -151,8 +158,8 @@ fn invalid_events_do_not_mutate_and_zero_stays_exact() {
 
 #[test]
 fn single_precision_extreme_decay_keeps_resolvable_tone() {
-    let mut segment = Segment::new(Time::from_base(1.0_f32), Dimensionless::from_base(0.84))
-        .expect("valid");
+    let tau = Time::from_base(1.0_f32);
+    let mut segment = Segment::new(tau, Dimensionless::from_base(0.84)).expect("valid");
     let increment = DoseIncrement::new(Dimensionless::from_base(f32::MAX)).expect("finite");
     segment.expose(Time::from_base(0.0), increment).expect("add");
     let sample = segment.evaluate(Time::from_base(105.0)).expect("tail");

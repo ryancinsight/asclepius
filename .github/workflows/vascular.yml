@@ -12,6 +12,10 @@ on:
       - '.github/workflows/vascular.yml'
   workflow_dispatch:
 
+concurrency:
+  group: vascular-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -30,6 +34,7 @@ jobs:
       - run: cargo bench --locked -p asclepius --bench vascular
       - run: cargo clippy --locked -p asclepius --all-targets -- -D warnings
       - run: cargo fmt --check
+        if: always()
 
   kwavers:
     runs-on: ubuntu-latest

@@ -13,11 +13,7 @@ use kwavers_physics::analytical::cavitation::cumulative_cavitation_dose;
 struct EmissionIntegral(f64);
 
 impl EmissionIntegral {
-    fn increment(
-        self,
-        previous: Self,
-        reference: Self,
-    ) -> Result<DoseIncrement<f64>, VascularError> {
+    fn increment(self, previous: Self, scale: Self) -> Result<DoseIncrement<f64>, VascularError> {
         if !previous.0.is_finite() || previous.0 < 0.0 {
             return Err(VascularError::Dose);
         }
@@ -25,10 +21,10 @@ impl EmissionIntegral {
         if !delta.is_finite() || delta < 0.0 {
             return Err(VascularError::Dose);
         }
-        if !reference.0.is_finite() || reference.0 <= 0.0 {
+        if !scale.0.is_finite() || scale.0 <= 0.0 {
             return Err(VascularError::Reference);
         }
-        let normalized = delta / reference.0;
+        let normalized = delta / scale.0;
         if !normalized.is_finite() || (normalized == 0.0 && delta > 0.0) {
             return Err(VascularError::Range);
         }
