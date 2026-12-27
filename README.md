@@ -25,6 +25,8 @@ short-lived OIDC token.
 
 Asclepius owns:
 
+- [vascular tone and relative flow](docs/vascular.md) for synthetic research scenarios;
+
 - [direct Hill response](docs/adr/0003-direct-response.md) for a bounded
   treatment-attributable probability over any one Aequitas dimension
   (concentration, pressure, a dimensionless dose) in the 0.6.0 source line;
