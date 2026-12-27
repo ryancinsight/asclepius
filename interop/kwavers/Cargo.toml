@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name = "vascular-interop"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[dependencies]
+aequitas = "0.14.0"
+asclepius = { path = "../../crates/asclepius" }
+kwavers-physics = { path = "../../../kwavers/crates/kwavers-physics" }
+
+[profile.dev]
+debug = false
+incremental = false

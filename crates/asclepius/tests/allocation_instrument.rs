@@ -205,3 +205,26 @@ fn allocations_on_another_thread_are_not_counted() {
         });
     });
 }
+
+#[test]
+fn vascular_storage_is_constant_with_history_length() {
+    use aequitas::systems::si::quantities::Dimensionless;
+    use asclepius::response::vascular::{DoseIncrement, Segment, regional_flow};
+
+    assert_eq!(size_of::<Segment<f64>>(), 5 * size_of::<f64>());
+    assert_eq!(size_of::<Segment<f32>>(), 5 * size_of::<f32>());
+    let weight = Dimensionless::from_base(1.0_f64);
+    let ((), delta) = measure(|| {
+        let tau = Time::from_base(720.0);
+        let vessel = Segment::new(tau, Dimensionless::from_base(0.84)).expect("fixture");
+        let mut region = [(vessel, weight); 8];
+        let input = DoseIncrement::new(weight).expect("dose");
+        for index in 0..4096 {
+            let at = Time::from_base(f64::from(index));
+            let slot = usize::try_from(index % 8).expect("bounded");
+            region[slot].0.expose(at, input).expect("event");
+            black_box(regional_flow(&region, at).expect("sample"));
+        }
+    });
+    assert_eq!(delta, AllocationDelta::default());
+}
