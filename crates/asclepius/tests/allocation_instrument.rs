@@ -193,13 +193,11 @@ fn allocations_on_another_thread_are_not_counted() {
                 assert_eq!(observed, AllocationDelta::default(), "foreign thread zero");
                 assert_eq!(
                     worker_delta,
-                    AllocationDelta {
-                        allocations: 1,
-                        deallocations: 1,
-                        bytes_allocated: 1024,
-                        bytes_deallocated: 1024,
-                        ..AllocationDelta::default()
-                    }
+                    AllocationDelta::default()
+                        .with_allocations(1)
+                        .with_deallocations(1)
+                        .with_bytes_allocated(1024)
+                        .with_bytes_deallocated(1024)
                 );
             });
         });
