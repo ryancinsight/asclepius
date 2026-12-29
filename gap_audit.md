@@ -2,7 +2,7 @@
 
 ## Direct pharmacodynamic response
 
-The pending 0.6.0 core adds a statically dispatched, allocation-free Hill
+The 0.6.0 core adds a statically dispatched, allocation-free Hill
 curve under [ADR 0003](docs/adr/0003-direct-response.md), generic over the
 Aequitas dimension of its midpoint and observation (#153). On the integer
 grid a,b = 1..32 and h = 1..4, 3a^h and 4(a^h+b^h) fit in 24 bits.
@@ -21,10 +21,47 @@ bounded or fail loudly.
 The first PR run rejected the yanked 1.0.229 Serde family. Updating only
 serde, serde_core and serde_derive to 1.0.230 cleared cargo deny locally.
 
-The 0.6.0 source cohort differs from the 0.5.0 release allowlist. The
-[planner](https://github.com/ryancinsight/asclepius/actions/runs/48731578432)
-stops before publication. Coeus 0.16 registry qualification and release
-sign-off remain separate gates.
+The original [planner](https://github.com/ryancinsight/asclepius/actions/runs/48731578432)
+rejected the old 0.5.0 allowlist. [PR #157](https://github.com/ryancinsight/asclepius/pull/157)
+corrected the cohort. [PR #163](https://github.com/ryancinsight/asclepius/pull/163)
+landed the revision used to publish the adapter.
+
+## Registry verification for 0.6.0
+
+[Issue #151](https://github.com/ryancinsight/asclepius/issues/151) required
+both packages. The [core release](https://github.com/ryancinsight/asclepius/actions/runs/49289868815)
+preceded the [Coeus CPU cohort](https://github.com/ryancinsight/Coeus/actions/runs/49467055961).
+The [adapter push](https://github.com/ryancinsight/asclepius/actions/runs/49729735665)
+failed at publication. The [scheduled release](https://github.com/ryancinsight/asclepius/actions/runs/49736905407)
+on the same commit passed the release SemVer gate and published the adapter.
+The [core CI](https://github.com/ryancinsight/asclepius/actions/runs/49289867975)
+and [adapter CI](https://github.com/ryancinsight/asclepius/actions/runs/49729735534)
+both passed on their respective release commits.
+
+| Archive | Tagged revision | SHA-256 |
+| --- | --- | --- |
+| [asclepius](https://crates.io/crates/asclepius/0.6.0) | [186e64d](https://github.com/ryancinsight/asclepius/tree/asclepius-v0.6.0) | `b0a37098f7df061893b8706e42387883755676b0a6aecc39675c0dc2e972060e` |
+| [asclepius-coeus](https://crates.io/crates/asclepius-coeus/0.6.0) | [9318413](https://github.com/ryancinsight/asclepius/tree/asclepius-coeus-v0.6.0) | `0a505fe0a394c2e23fd9c96ef2f11193c145ccfb97defbc62c920cd43651e726` |
+
+The downloaded archives match the non-yanked index checksums. Each clean
+VCS revision, original manifest and packaged source and test file matches Git.
+Rust 1.95 consumers on aarch64-apple-darwin started with no lock or source
+overrides. With exact 0.6.0 requirements, `cargo test --locked` after
+compilation passed 13 core tests from `direct_response` and
+`independent_insult_probabilities`. The adapter test
+`equivalent_uniform_dose` passed all 11 cases on each graph, including
+analytical gradient checks on sequential and Moirai backends.
+
+- Exact 0.16.0 pins on autograd, core, ops and tensor select the original
+  Coeus graph. The consumer and adapter share all four package IDs.
+- With compatible 0.16 requirements, core and tensor resolve to 0.16.1.
+  Autograd and ops stay at 0.16.0. Locked Cargo metadata still shows one
+  identity per direct dependency. Internally, ops uses coeus-cpu 0.16.0
+  and tensor uses 0.17.0. Keep the exact pins to reproduce the original set.
+
+In both cases the consumer, core and adapter share Aequitas 0.11.0.
+Mnemosyne uses 0.14.2, and the compatible graph also resolves 0.12.0
+through Leto. The checks establish identity at the public boundary only.
 
 ## Incremental release baseline
 
@@ -79,7 +116,7 @@ pending. [Ordered sprint gates](checklist.md#stable-release-checklist)
 Reviewed scope on 2026-12-04 against the [current default baseline](https://github.com/ryancinsight/asclepius/commit/1c1069f7c0845dc042e2649723aab7d68668158c).
 ASC-NUM-026 and ASC-PERF-030 deliver the shared thermal integrator and
 Arrhenius probability correction. The later [gEUD increment](#geud-execution) closes the next numerical slice. The four direct
-Coeus 0.16 packages are still absent from crates.io.
+Coeus 0.16 packages were absent at that baseline.
 
 The regression fails on the unchanged law, which maps the first two
 positive binary32 subnormals and `2⁻³⁰` to zero. The corrected operation
@@ -106,10 +143,9 @@ across the tested paths, including writes into caller-owned buffers.
 - `cargo semver-checks check-release --workspace --all-features --baseline-rev`
   against the current default baseline executes 196 checks per crate with
   no API regressions. This is the source-to-source comparison for the
-  thermal increment. The registry comparison for 0.6.0 remains a release gate.
+  thermal increment. See the [registry evidence](#registry-verification-for-060) for the release comparison.
 - The Atlas board and ADR index checks pass. The benchmark covers synthetic
-  thermal histories on the stated host. Downstream 0.6.0 evidence and the
-  next-version adapter packaging remain open.
+  thermal histories on the stated host. The [registry tests](#registry-verification-for-060) cover the 0.6.0 adapter separately.
 
 ### Performance comparison
 
@@ -169,7 +205,7 @@ The locked workspace passes 39 tests and 10 doctests. Formatting,
 warning-denied Clippy and Rustdoc, Rust 1.95 including the core without
 default features, and the lockfile and Atlas board gates pass.
 Both crates pass `cargo semver-checks` against the exact pre-change
-default revision. The registry comparison remains a 0.6.0 release gate.
+default revision. The release workflow ran the [registry comparison](#registry-verification-for-060).
 
 ### Throughput and allocation
 
@@ -195,10 +231,9 @@ and 970 bytes after, on either backend. Forward-only falls from 20 operations an
 632 bytes to one and 40 bytes. These measurements are cumulative Rust
 allocator traffic, including graph metadata and benchmark gradient reads.
 
-The reviewed provider lock is unchanged. The four direct Coeus packages
-still need registry 0.16 before publishing the 0.6.0 adapter. Release
-migration, package qualification and independent published worked
-references remain assigned in the checklist.
+The [registry verification](#registry-verification-for-060) closes the
+0.6.0 packaging dependency. Independent published worked references
+remain assigned in the checklist.
 
 ## 0.4.0 Coeus adapter
 

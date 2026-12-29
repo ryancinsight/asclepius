@@ -1,8 +1,10 @@
 # Asclepius execution checklist
 
-**Active sprint target — 0.6.0 for `asclepius` and `asclepius-coeus`**
+**Release verification target — 0.6.0 for `asclepius` and `asclepius-coeus`**
 
-Execution basis [reviewed default commit](https://github.com/ryancinsight/asclepius/commit/cac42d485adaa9ebe0ff3f6fa3302325b1b035b2). Published baseline 0.5.0 for both crates. The version-bearing release waits for the upstream registry graph, completed acceptance and release authority. [Backlog](backlog.md#asclepius-stable-qualification) · [Audit](gap_audit.md#incremental-release-baseline)
+The source workspace has advanced to 0.9.0. The 0.6.0 checks below refer
+to the [published revisions](gap_audit.md#registry-verification-for-060).
+[Backlog](backlog.md#asclepius-stable-qualification) · [Stable scope](docs/adr/0002-release-scope-1-0.md)
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
@@ -20,9 +22,9 @@ Execution basis [reviewed default commit](https://github.com/ryancinsight/asclep
 - [x] [patch] ASC-PERF-030 — The shared thermal kernel preserves ordered prefixes, typed failures and zero heap allocations. The release-mode benchmark compares the production baseline and candidate through the public entry points. [Thermal evidence](gap_audit.md#thermal-execution)
 - [x] [patch] ASC-VER-018 — Use the normalized analytical adjoint and independent finite differences with explicit Taylor and roundoff bounds. Check adjacent powers, indexed input failures, zero-dose derivatives, gradient chaining and no-grad mode.
 - [x] [minor] ASC-PERF-031 — Share the native-precision mapped evaluation and one Coeus node. Measure throughput and allocation against the reviewed baseline. [Evidence](gap_audit.md#geud-execution)
-- [ ] [major] ASC-REL-009 — Record compatible, non-yanked Coeus 0.16 registry receipts. Verify Cargo source identity across a direct Coeus caller and the packaged adapter. Record ADR sign-off for the public dependency migration and explicit compatibility classification for each crate.
+- [x] [major] ASC-REL-009 — Verify the [Coeus registry cohort](https://github.com/ryancinsight/Coeus/actions/runs/49467055961) and shared public package identities for the [breaking migration](CHANGELOG.md#060) under [ADR 0002](docs/adr/0002-release-scope-1-0.md).
 - [ ] [patch] ASC-DOC-024 — Reconcile historical changelog entries to package evidence, update release documentation and prepare the 0.6.0 migration entry.
-- [ ] [major] ASC-REL-009 — On the reviewed candidate, run the [common gates](#common-promotion-gates) and verify exact core and adapter archives in release order. Qualify the adapter before publication with the actual core archive supplied through the release tooling's staging registry or equivalent isolated package source. After authorized core publication, prove the adapter resolves that published core before publishing it. Run fresh registry consumers once both are indexed.
+- [x] [major] ASC-REL-009 — Verify [both 0.6.0 archives and fresh consumers](gap_audit.md#registry-verification-for-060) with the indexed core and adapter. These post-publication checks do not establish a pre-publication rehearsal. For each promotion, run the [common gates](#common-promotion-gates), stage the adapter against the exact core archive and verify it against the indexed core before uploading the adapter.
 
 ### 1.0.0-alpha.1 — Execution
 

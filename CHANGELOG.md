@@ -48,14 +48,14 @@ All externally observable changes are recorded here.
   subnormal `f32` coefficients, and every pinned result is unchanged. The
   mnemosyne-memory test dependency moves to 0.11.
 - [major] Use Coeus 0.16 at the adapter boundary. The published 0.5
-  adapter exposes Coeus 0.14 types and the pending adapter exposes crates.io 0.16
+  adapter exposes Coeus 0.14 types and the 0.6 adapter exposes crates.io 0.16
   types. Update direct `coeus-autograd`, `coeus-core`, `coeus-ops` and
   `coeus-tensor` requirements with the adapter so its `Var`, backend and
   error types share the same Cargo package identity.
 
 ### Added
 
-- [minor] Add bounded, zero-baseline direct Hill response to the pending
+- [minor] Add bounded, zero-baseline direct Hill response to the
   0.6.0 core: `Hill<T, D>` is generic over the Aequitas dimension `D` that
   its midpoint and observation share, so molar concentration, pressure and
   dimensionless dose are instantiations of one statically dispatched

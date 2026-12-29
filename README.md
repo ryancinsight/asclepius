@@ -12,14 +12,14 @@ Asclepius is developed as a
 [public GitHub repository](https://github.com/ryancinsight/asclepius) and
 distributed as [`asclepius`](https://crates.io/crates/asclepius) for response
 laws and [`asclepius-coeus`](https://crates.io/crates/asclepius-coeus) for
-Coeus autodiff. Asclepius 0.4 shares the Aequitas 0.4 quantity types that
-consumers use at the dose, time, and temperature boundaries.
+Coeus autodiff. The 0.9 workspace uses Aequitas 0.14. Consumers of
+[0.6.0](gap_audit.md#registry-verification-for-060) need Aequitas 0.11
+and Coeus 0.16 at the adapter boundary.
 
-The `Crates.io Release` workflow validates a named workspace package on manual
-dispatch. After the first release establishes the crate and its trusted
-publisher, a GitHub Release tagged `crate-<package>-v<version>` publishes the
-matching Cargo version through the protected `crates-io` environment with a
-short-lived OIDC token.
+The [release workflow](.github/workflows/rust-release.yml) validates a
+named package on manual dispatch. Main pushes and scheduled runs check
+the explicit cohort against crates.io and publish pending versions after
+package and SemVer checks through Trusted Publishing.
 
 ## Boundary
 
