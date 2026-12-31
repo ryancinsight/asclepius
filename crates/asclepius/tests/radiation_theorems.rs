@@ -7,7 +7,7 @@ use asclepius::{
         GeneralizedEquivalentUniformDose, LogisticControlProbability, LymanComplicationProbability,
     },
 };
-use eunomia::RealField;
+use eunomia::{CloseComparable, RealField, Tol, assert_close};
 
 fn dose<T>(value: f64) -> AbsorbedDose<T>
 where
@@ -16,23 +16,14 @@ where
     AbsorbedDose::from_base(T::from_f64(value))
 }
 
-fn assert_close<T: RealField>(actual: T, expected: f64, units: f64) {
-    let expected = T::from_f64(expected);
-    let bound = T::from_f64(units) * T::EPSILON * expected.abs().max_scalar(T::from_f64(1.0));
-    assert!(
-        (actual - expected).abs() <= bound,
-        "actual={actual:?}, expected={expected:?}, bound={bound:?}"
-    );
-}
-
-fn assert_radiation_laws<T: RealField>() {
+fn assert_radiation_laws<T: RealField + CloseComparable>() {
     let uniform = [dose::<T>(5.0); 4];
     for exponent in [T::from_f64(-4.0), T::from_f64(1.0), T::from_f64(8.0)] {
         let model = GeneralizedEquivalentUniformDose::new(
             VolumeEffect::new(exponent).expect("non-zero exponent"),
         );
         let result = model.evaluate(&uniform).expect("valid dose sample");
-        assert_close(*result.as_base(), 5.0, 16.0);
+        assert_close!(*result.as_base(), T::from_f64(5.0), Tol::eps_scaled(16.0));
     }
 
     let sample = [dose::<T>(1.0), dose::<T>(2.0), dose::<T>(10.0)];
@@ -55,8 +46,16 @@ fn assert_radiation_laws<T: RealField>() {
     let m = LymanSlope::new(T::from_f64(0.2)).expect("positive Lyman slope");
     let tcp = LogisticControlProbability::new(midpoint, gamma50).expect("positive midpoint");
     let ntcp = LymanComplicationProbability::new(midpoint, m).expect("positive midpoint");
-    assert_close(tcp.evaluate(midpoint).expect("valid dose").get(), 0.5, 8.0);
-    assert_close(ntcp.evaluate(midpoint).expect("valid dose").get(), 0.5, 8.0);
+    assert_close!(
+        tcp.evaluate(midpoint).expect("valid dose").get(),
+        T::from_f64(0.5),
+        Tol::eps_scaled(8.0)
+    );
+    assert_close!(
+        ntcp.evaluate(midpoint).expect("valid dose").get(),
+        T::from_f64(0.5),
+        Tol::eps_scaled(8.0)
+    );
     assert!(
         tcp.evaluate(dose::<T>(40.0)).expect("valid").get()
             < tcp.evaluate(dose::<T>(60.0)).expect("valid").get()
@@ -124,7 +123,7 @@ fn niemierko_control(midpoint: f64, dose: f64, exponent: u32) -> f64 {
     dose_power / (dose_power + power(midpoint))
 }
 
-fn assert_control_probability_off_midpoint<T: RealField>() {
+fn assert_control_probability_off_midpoint<T: RealField + CloseComparable>() {
     // (D50, doses): two midpoints so a constant-D50 mutant fails.
     let midpoints = [(50.0, [40.0, 60.0]), (80.0, [60.0, 100.0])];
     // (gamma50, 4 gamma50): both products are exact, and the exponent
@@ -142,10 +141,10 @@ fn assert_control_probability_off_midpoint<T: RealField>() {
                     .evaluate(dose::<T>(dose_value))
                     .expect("valid dose")
                     .get();
-                assert_close(
+                assert_close!(
                     actual,
-                    niemierko_control(midpoint, dose_value, exponent),
-                    control_units(exponent),
+                    T::from_f64(niemierko_control(midpoint, dose_value, exponent)),
+                    Tol::eps_scaled(control_units(exponent))
                 );
             }
         }

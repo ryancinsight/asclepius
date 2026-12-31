@@ -1,6 +1,6 @@
 [package]
 name = "asclepius"
-version.workspace = true
+version = "0.10.1"
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -14,7 +14,7 @@ publish = true
 
 [dependencies]
 aequitas = { version = "0.14.4", default-features = false }
-eunomia = { version = "0.14.1", default-features = false }
+eunomia = { version = "0.14.3", default-features = false }
 
 [dev-dependencies]
 mnemosyne = { package = "mnemosyne-memory", version = "0.16.0", default-features = false }
