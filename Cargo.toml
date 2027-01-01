@@ -10,6 +10,10 @@ authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ryancinsight/asclepius"
 
+[workspace.dependencies]
+aequitas = { version = "0.14.4", default-features = false }
+mnemosyne = { package = "mnemosyne-memory", version = "0.16.0", default-features = false }
+
 [workspace.lints.rust]
 missing_docs = "deny"
 unsafe_code = "forbid"

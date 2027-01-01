@@ -2,6 +2,8 @@
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
+- [patch] Both crates inherit the workspace requirements for Aequitas and the Mnemosyne test dependency. Track integration in [Atlas #1041](https://github.com/ryancinsight/atlas/issues/1041).
+
 <a id="asclepius-stable-qualification"></a>
 ## ASCLEPIUS-STABLE-QUALIFICATION — Stabilize both published crates [major] — todo
 

@@ -1,5 +1,9 @@
 # Asclepius release audit
 
+## [patch] Workspace dependencies
+
+The shared `mnemosyne` key still selects `mnemosyne-memory` with defaults disabled. Locked Cargo metadata matches the base byte for byte with default features, without defaults and with all features.
+
 ## Direct pharmacodynamic response
 
 The 0.6.0 core adds a statically dispatched, allocation-free Hill

@@ -4,6 +4,8 @@ All externally observable changes are recorded here.
 
 ## Unreleased
 
+- [patch] Both crates inherit the workspace requirements for Aequitas and the Mnemosyne test dependency.
+
 ### Breaking
 
 - [minor] Require aequitas 0.12 on the law crates. Public quantities
