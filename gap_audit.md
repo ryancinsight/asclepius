@@ -2,7 +2,7 @@
 
 ## [patch] Workspace dependencies
 
-The shared `mnemosyne` key still selects `mnemosyne-memory` with defaults disabled. Locked Cargo metadata matches the base byte for byte with default features, without defaults and with all features.
+The shared `mnemosyne` key still selects `mnemosyne-memory` with defaults disabled. Before versioning, locked metadata matched the base byte for byte across default, no-default and all features. The Atlas guard detected changes to the published original manifests.
 
 ## Direct pharmacodynamic response
 

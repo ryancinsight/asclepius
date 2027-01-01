@@ -2,9 +2,11 @@
 
 All externally observable changes are recorded here.
 
-## Unreleased
+## `asclepius-coeus 0.10.1`, `asclepius 0.10.2` (unreleased)
 
-- [patch] Both crates inherit the workspace requirements for Aequitas and the Mnemosyne test dependency.
+- [patch] Both crates inherit the workspace requirements for Aequitas and the Mnemosyne test dependency. Package patch versions advance because Cargo archives include the original manifests.
+
+## Unreleased
 
 ### Breaking
 
