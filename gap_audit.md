@@ -1,5 +1,9 @@
 # Asclepius release audit
 
+## [patch] Workspace dependencies
+
+The shared `mnemosyne` key still selects `mnemosyne-memory` with defaults disabled. Before versioning, locked metadata matched the base byte for byte across default, no-default and all features. The Atlas guard detected changes to the published original manifests.
+
 ## Direct pharmacodynamic response
 
 The 0.6.0 core adds a statically dispatched, allocation-free Hill

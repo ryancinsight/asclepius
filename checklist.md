@@ -8,6 +8,8 @@ to the [published revisions](gap_audit.md#registry-verification-for-060).
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
+- [x] [patch] Verify normalized package manifests differ only in the package version for `asclepius-coeus 0.10.1`, `asclepius 0.10.2`. The shared `mnemosyne` key still selects `mnemosyne-memory` with defaults disabled.
+
 ## Stable release checklist
 
 ### 0.6.0 — Execution
