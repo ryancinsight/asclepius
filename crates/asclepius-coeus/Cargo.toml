@@ -14,7 +14,7 @@ publish = true
 
 [dependencies]
 aequitas.workspace = true
-asclepius = { version = "0.10.2", path = "../asclepius" }
+asclepius = { version = "0.10.3", path = "../asclepius" }
 coeus-autograd = { version = "0.43.0", default-features = false }
 coeus-core = { version = "0.17.0" }
 coeus-ops = { version = "0.43.0", default-features = false }
