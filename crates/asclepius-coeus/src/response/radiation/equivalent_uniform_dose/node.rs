@@ -53,8 +53,24 @@ where
             .into());
         }
 
+        if gradient.shape() != [1] {
+            return Err(BackendError::ShapeMismatch {
+                operation: self.op_name(),
+                lhs: gradient.shape().to_vec(),
+                rhs: vec![1],
+            }
+            .into());
+        }
+
         target.make_contiguous_on(&B::default())?;
-        let seed = gradient.as_slice()[0];
+        let Some(&seed) = gradient.as_slice().first() else {
+            return Err(BackendError::ShapeMismatch {
+                operation: self.op_name(),
+                lhs: gradient.shape().to_vec(),
+                rhs: vec![1],
+            }
+            .into());
+        };
         if seed == 0.0 {
             return Ok(());
         }
@@ -68,5 +84,48 @@ where
             *destination += seed * contribution;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use asclepius::VolumeEffect;
+    use coeus_autograd::Var;
+    use coeus_core::{BackendError, SequentialBackend};
+    use coeus_tensor::Tensor;
+
+    use crate::response::radiation::generalized_equivalent_uniform_dose;
+
+    #[test]
+    fn backward_rejects_non_scalar_upstream_gradient_shapes() {
+        let doses = Var::<f64, SequentialBackend>::new(
+            Tensor::from_slice([2], &[3.0, 4.0]).expect("matching shape"),
+            true,
+        )
+        .expect("gradient buffer");
+        let exponent = VolumeEffect::new(1.0).expect("non-zero exponent");
+        let output =
+            generalized_equivalent_uniform_dose(&doses, exponent).expect("valid positive doses");
+        let node = output.creator.as_ref().expect("tracked output has creator");
+        let input_gradients = [doses.grad.clone()];
+
+        for (shape, data) in [([0], &[][..]), ([2], &[1.0, 2.0][..])] {
+            let gradient =
+                Tensor::<f64, SequentialBackend>::from_slice(shape, data).expect("valid tensor");
+            let error = node
+                .backward(&gradient, &input_gradients)
+                .expect_err("non-scalar upstream gradient must fail");
+            assert!(
+                matches!(
+                    error,
+                    BackendError::ShapeMismatch {
+                        operation: "asclepius_geud",
+                        ref lhs,
+                        ref rhs,
+                    } if lhs == &shape && rhs == &[1]
+                ),
+                "unexpected error for shape {shape:?}: {error:?}"
+            );
+        }
     }
 }
