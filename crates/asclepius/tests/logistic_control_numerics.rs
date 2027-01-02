@@ -27,7 +27,10 @@ fn steep_positive_tails_and_huge_gamma50_stay_well_defined() {
         let two = T::ONE + T::ONE;
         let half = T::ONE / two;
         let huge_gamma = max / two;
-        assert_eq!(tcp(midpoint, huge_gamma, midpoint).map(Probability::get), Ok(half));
+        assert_eq!(
+            tcp(midpoint, huge_gamma, midpoint).map(Probability::get),
+            Ok(half)
+        );
         assert_eq!(tcp(midpoint, huge_gamma, midpoint.next_down()), unresolved);
         assert_eq!(
             tcp(midpoint, huge_gamma, midpoint.next_up()).map(Probability::get),
@@ -61,7 +64,10 @@ fn near_midpoint_preserves_sterbenz_accuracy() {
     let g64 = 1.0e15_f64;
     let actual64 = tcp(d50_64, g64, d_down_64).expect("near midpoint").get();
     let oracle64 = 1.0 / (1.0 + (4.0 * g64 * (d50_64 - d_down_64) / d50_64).exp());
-    assert!((actual64 - oracle64).abs() <= 1.0e-14, "{actual64} vs {oracle64}");
+    assert!(
+        (actual64 - oracle64).abs() <= 1.0e-14,
+        "{actual64} vs {oracle64}"
+    );
 
     let d50_32 = 50.0_f32;
     let d_down_32 = d50_32.next_down();

@@ -152,8 +152,8 @@ fn cem43_increment_rescues_extreme_rates_in_log_space() {
         .expect("log-space rescue avoids f32 inf")
         .get()
         .into_base();
-    let expected_hot32 = f64::from(1.0e-3_f32)
-        * 2.0_f64.powf(f64::from(445.15_f32) - f64::from(316.15_f32));
+    let expected_hot32 =
+        f64::from(1.0e-3_f32) * 2.0_f64.powf(f64::from(445.15_f32) - f64::from(316.15_f32));
     assert!(hot32.is_finite());
     assert!(
         (f64::from(hot32) / expected_hot32 - 1.0).abs() <= 1.0e-4,
@@ -168,8 +168,8 @@ fn cem43_increment_rescues_extreme_rates_in_log_space() {
         .expect("log-space rescue avoids f32 underflow")
         .get()
         .into_base();
-    let expected_cold32 = f64::from(1.0e38_f32)
-        * 0.25_f64.powf(f64::from(316.15_f32) - f64::from(236.15_f32));
+    let expected_cold32 =
+        f64::from(1.0e38_f32) * 0.25_f64.powf(f64::from(316.15_f32) - f64::from(236.15_f32));
     assert!(cold32.is_finite() && cold32 > 0.0);
     assert!(
         (f64::from(cold32) / expected_cold32 - 1.0).abs() <= 1.0e-4,

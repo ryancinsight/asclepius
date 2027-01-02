@@ -2,7 +2,10 @@
 
 use eunomia::{NumericElement, RealField};
 
-use crate::{response::log_ratio::log_ratio_with, summation::{BlockedSum, compensated_sum}};
+use crate::{
+    response::log_ratio::log_ratio_with,
+    summation::{BlockedSum, compensated_sum},
+};
 
 use super::{DoseMath, arithmetic::use_rounded_ratio, evaluation::Normalization};
 
