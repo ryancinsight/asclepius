@@ -140,3 +140,68 @@ fn long_binary32_arrhenius_history_is_not_biased() {
         2.0,
     );
 }
+
+#[test]
+fn cem43_increment_rescues_extreme_rates_in_log_space() {
+    let cem32 = Cem43::<f32>::canonical();
+    let hot32 = cem32
+        .increment(
+            ThermodynamicTemperature::from_base(445.15_f32),
+            Time::from_base(1.0e-3_f32),
+        )
+        .expect("log-space rescue avoids f32 inf")
+        .get()
+        .into_base();
+    let expected_hot32 = f64::from(1.0e-3_f32)
+        * 2.0_f64.powf(f64::from(445.15_f32) - f64::from(316.15_f32));
+    assert!(hot32.is_finite());
+    assert!(
+        (f64::from(hot32) / expected_hot32 - 1.0).abs() <= 1.0e-4,
+        "{hot32:e} vs {expected_hot32:e}"
+    );
+
+    let cold32 = cem32
+        .increment(
+            ThermodynamicTemperature::from_base(236.15_f32),
+            Time::from_base(1.0e38_f32),
+        )
+        .expect("log-space rescue avoids f32 underflow")
+        .get()
+        .into_base();
+    let expected_cold32 = f64::from(1.0e38_f32)
+        * 0.25_f64.powf(f64::from(316.15_f32) - f64::from(236.15_f32));
+    assert!(cold32.is_finite() && cold32 > 0.0);
+    assert!(
+        (f64::from(cold32) / expected_cold32 - 1.0).abs() <= 1.0e-4,
+        "{cold32:e} vs {expected_cold32:e}"
+    );
+
+    let cem64 = Cem43::<f64>::canonical();
+    let hot64 = cem64
+        .increment(
+            ThermodynamicTemperature::from_base(1353.15_f64),
+            Time::from_base(1.0e-100_f64),
+        )
+        .expect("log-space rescue avoids f64 inf")
+        .get()
+        .into_base();
+    let expected_hot64 = (1.0e-100_f64.ln() + (316.15_f64 - 1353.15_f64) * 0.5_f64.ln()).exp();
+    assert!(hot64.is_finite());
+    assert!(
+        (hot64 / expected_hot64 - 1.0).abs() <= 1.0e-12,
+        "{hot64:e} vs {expected_hot64:e}"
+    );
+
+    // Normal range stays bit-identical to `step * rate`.
+    for temp in [300.15_f64, 316.15, 320.15, 340.15] {
+        let temperature = ThermodynamicTemperature::from_base(temp);
+        let step = Time::from_base(1.5_f64);
+        let rate = cem64.rate(temperature).expect("normal rate").into_base();
+        let inc = cem64
+            .increment(temperature, step)
+            .expect("normal increment")
+            .get()
+            .into_base();
+        assert_eq!(inc.to_bits(), (1.5_f64 * rate).to_bits());
+    }
+}
