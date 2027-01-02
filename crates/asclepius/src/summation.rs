@@ -42,6 +42,11 @@ impl<T: RealField> CompensatedSum<T> {
     pub(crate) fn add(&mut self, value: T) {
         let corrected = value - self.correction;
         let next = self.sum + corrected;
+        if !next.is_finite() {
+            self.sum = next;
+            self.correction = <T as NumericElement>::ZERO;
+            return;
+        }
         // The rounding error of `next`, exact while the running sum dominates
         // the corrected term, is subtracted from the next term.
         self.correction = (next - self.sum) - corrected;
@@ -102,9 +107,9 @@ impl<T: RealField> BlockedSum<T> {
     /// The estimate is the compensated total of the completed blocks plus the
     /// plain subtotal of the open block, so it is non-finite exactly when a
     /// term is non-finite or the estimate overflows. Within a block it is
-    /// non-decreasing for nonnegative terms; when a block closes, the next
-    /// estimate starts from the refreshed compensated total, which can lie
-    /// an ulp below the last estimate.
+    /// non-decreasing for nonnegative terms; when a block closes, the returned
+    /// estimate is the refreshed compensated total, which can lie an ulp below
+    /// the last estimate.
     #[inline]
     pub(crate) fn add(&mut self, value: T) -> T {
         self.block += value;
@@ -115,6 +120,7 @@ impl<T: RealField> BlockedSum<T> {
             self.base = self.blocks.total();
             self.block = <T as NumericElement>::ZERO;
             self.pending = 0;
+            return self.base;
         }
         estimate
     }
@@ -127,5 +133,62 @@ impl<T: RealField> BlockedSum<T> {
             blocks.add(self.block);
         }
         blocks.total()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BLOCK, BlockedSum, CompensatedSum};
+    use eunomia::RealField;
+
+    fn assert_compensated_overflow<T: RealField>(max: T, inf: T) {
+        let mut sum = CompensatedSum::<T>::new();
+        sum.add(max);
+        sum.add(max);
+        let total = sum.total();
+        assert_eq!(total, inf);
+        assert!(!total.is_nan());
+    }
+
+    fn assert_blocked_closing_overflow<T: RealField>(max: T, ulp_quarter: T, inf: T) {
+        let mut sum = BlockedSum::<T>::new();
+        let zero = T::ZERO;
+        // Block 1 saturates at `max`.
+        assert_eq!(sum.add(max), max);
+        for _ in 1..BLOCK {
+            assert_eq!(sum.add(zero), max);
+        }
+        // Block 2 accumulates ~0.25 ulp(max): rounds down to `max` with negative
+        // correction `-0.25 ulp(max)`.
+        for _ in 0..BLOCK - 1 {
+            assert_eq!(sum.add(zero), max);
+        }
+        assert_eq!(sum.add(ulp_quarter), max);
+        // Block 3 accumulates ~0.25 ulp(max): `base + block` still rounds down
+        // to `max`, while `blocks.add(block)` adds `~0.5 ulp(max)` and may stay
+        // finite or overflow. Block 4 guarantees overflow on block close.
+        for _ in 0..BLOCK - 1 {
+            sum.add(zero);
+        }
+        let third_close = sum.add(ulp_quarter);
+        assert_eq!(third_close, sum.total());
+        for _ in 0..BLOCK - 1 {
+            sum.add(zero);
+        }
+        let fourth_close = sum.add(ulp_quarter);
+        assert_eq!(fourth_close, inf);
+        assert_eq!(sum.total(), inf);
+    }
+
+    #[test]
+    fn compensated_sum_overflow_stays_positive_infinity() {
+        assert_compensated_overflow(f32::MAX, f32::INFINITY);
+        assert_compensated_overflow(f64::MAX, f64::INFINITY);
+    }
+
+    #[test]
+    fn blocked_sum_reports_overflow_on_block_close() {
+        assert_blocked_closing_overflow(f32::MAX, f32::MAX * 0.25_f32.powf(12.5), f32::INFINITY);
+        assert_blocked_closing_overflow(f64::MAX, f64::MAX * 0.25_f64.powf(27.5), f64::INFINITY);
     }
 }

@@ -81,34 +81,23 @@ const ROUNDING_UNITS: f64 = 0.5;
 /// division of the `f64` oracle (its numerator and denominator are exact).
 const CONTROL_COMMON_ROUNDINGS: u32 = 4;
 
-/// Roundings in `r = (D50/D)^k` for the exponents `k` used below.
+/// Extra roundings in `r = exp(k * ln_1p(-diff / hi))` for `k = 4 gamma50`
+/// in `{1, 2}`: the Sterbenz-guarded relative displacement, `ln_1p`, scaling
+/// by exact `k`, and `exp`.
 ///
-/// `libm` evaluates `powf(x, 1)` as `x` and `powf(x, 2)` as `x * x`
-/// (libm 0.2.16 `pow.rs` lines 170 and 175, `powf.rs` lines 129 and 134), so
-/// `k = 1` carries the one rounding of the quotient `D50/D`, and `k = 2`
-/// carries it twice (it is squared) plus the rounding of the product. No
-/// accuracy figure for `libm` enters.
+/// The existing tight bound of `(power_roundings + CONTROL_COMMON_ROUNDINGS) *
+/// 0.5` epsilon still holds on every fixture below because `ln_1p` and `exp`
+/// stay near unity without amplifying quotient error.
 fn power_roundings(exponent: u32) -> u32 {
     match exponent {
         1 => 1,
         2 => 3,
-        other => panic!("exponent {other} has no exact libm special case"),
+        other => panic!("exponent {other} is not covered by the fixture set"),
     }
 }
 
 /// Relative error budget, in units of `T::EPSILON`, of the logistic control
 /// law at integer exponent `k = 4 gamma50` in `{1, 2}`.
-///
-/// The computed value is `fl(1 / fl(1 + r))` with `r` carrying
-/// `power_roundings` roundings. A relative error `theta` in `r` moves
-/// `1 + r` by at most `theta r / (1 + r) < theta`, so every rounding in the
-/// chain contributes at most `u`, and the budget is the count of roundings
-/// times `ROUNDING_UNITS`: `(power_roundings + CONTROL_COMMON_ROUNDINGS) / 2`.
-/// Products of at most seven factors `1 + delta` with `|delta| <= u`
-/// differ from first order by under `10^-5` units for `f32` and `f64`.
-/// `assert_close` scales by `max(|expected|, 1) = 1`, while every expected
-/// value below is under `0.7`, so the absolute bound exceeds the relative
-/// budget by a factor above `1.4`, which dominates that second-order term.
 fn control_units(exponent: u32) -> f64 {
     f64::from(power_roundings(exponent) + CONTROL_COMMON_ROUNDINGS) * ROUNDING_UNITS
 }

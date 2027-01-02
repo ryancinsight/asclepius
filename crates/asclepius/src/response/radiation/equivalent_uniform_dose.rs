@@ -93,6 +93,10 @@ impl<T: RealField> GeneralizedEquivalentUniformDose<T> {
         if samples.is_empty() {
             return Err(ResponseError::EmptyObservation);
         }
+        u32::try_from(samples.len()).map_err(|_| ResponseError::ObservationTooLong {
+            length: samples.len(),
+            maximum: u32::MAX,
+        })?;
 
         let zero = <T as NumericElement>::ZERO;
         let exponent = self.volume_effect.get();
@@ -185,10 +189,6 @@ impl<T: RealField> BiologicalResponse<T> for GeneralizedEquivalentUniformDose<T>
     where
         T: 'a,
     {
-        u32::try_from(observation.len()).map_err(|_| ResponseError::ObservationTooLong {
-            length: observation.len(),
-            maximum: u32::MAX,
-        })?;
         self.evaluate_mapped(observation, |&sample| sample, ScalarDoseMath)
             .map(|evaluation| evaluation.dose())
     }

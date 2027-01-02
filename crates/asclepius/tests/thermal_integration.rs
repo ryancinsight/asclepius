@@ -234,3 +234,35 @@ fn overflowing_thermal_sums_preserve_the_last_finite_prefix() {
         });
     });
 }
+
+#[test]
+fn block_closing_cem43_overflow_reports_infinity_not_stale_max_or_nan() {
+    fn assert_overflow<T: RealField + UnitScalar>(hot: T, warm: T, cold: T, max: T, inf: T) {
+        let cem = Cem43::<T>::canonical();
+        // Block 1 contributes T::MAX; block 2 leaves a negative Kahan correction
+        // just under half an ulp of T::MAX; block 3 pushes blocks.total() past
+        // T::MAX while base + block still rounds down to finite T::MAX; block 4
+        // closes cleanly and must report +inf rather than stale T::MAX or NaN.
+        let mut samples = [ThermodynamicTemperature::from_base(cold); 33];
+        samples[0] = ThermodynamicTemperature::from_base(hot);
+        samples[8] = ThermodynamicTemperature::from_base(warm);
+        samples[16] = ThermodynamicTemperature::from_base(warm);
+        samples[24] = ThermodynamicTemperature::from_base(warm);
+        let step = Time::from_base(max);
+        for len in [32, 33] {
+            let history = TemperatureHistory::new(&samples[..len], step).expect("positive step");
+            let error = cem.evaluate(history).expect_err("sum overflows");
+            assert_eq!(
+                error,
+                ResponseError::NonFiniteResult {
+                    kind: ValueKind::EquivalentExposure,
+                    value: inf,
+                },
+                "len={len}"
+            );
+        }
+    }
+
+    assert_overflow::<f32>(316.15, 303.65, 1.0, f32::MAX, f32::INFINITY);
+    assert_overflow::<f64>(316.15, 288.65, 1.0, f64::MAX, f64::INFINITY);
+}

@@ -5,6 +5,7 @@ use eunomia::RealField;
 
 use crate::{
     BiologicalResponse,
+    response::log_ratio::log_ratio,
     value::{HillSlope, InvalidValue, Probability, ResponseError, ValueKind, validation},
 };
 
@@ -176,24 +177,10 @@ fn qualify<T: RealField>(midpoint: T, ceiling: T) -> Result<(), InvalidValue<T>>
     Ok(())
 }
 
-// Compute (lo/hi)^h in [0,1]. Within a factor of two Sterbenz's lemma
-// makes hi-lo exact, so a large slope cannot amplify cancellation in
-// ln(lo)-ln(hi). For a wider ratio the reciprocal is at least two. Only
-// subtract logs if that reciprocal overflows, when cancellation is mild.
+// Compute (lo/hi)^h in [0,1] through the shared Sterbenz-guarded log_ratio.
 #[inline]
 fn relative_power<T: RealField>(lo: T, hi: T, slope: T) -> T {
-    let difference = hi - lo;
-    let logarithm = if difference <= lo {
-        (-difference / hi).ln_1p()
-    } else {
-        let reciprocal = hi / lo;
-        if reciprocal.is_finite() {
-            -reciprocal.ln()
-        } else {
-            lo.ln() - hi.ln()
-        }
-    };
-    (slope * logarithm).exp()
+    (slope * log_ratio(lo, hi)).exp()
 }
 
 fn respond<T: RealField>(

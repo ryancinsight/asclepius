@@ -71,4 +71,4 @@ jobs:
     with:
       rust-toolchain: "1.97.0"
       semver-baseline-source: locked-registry
-      cohort-json: '{"asclepius":"0.10.2","asclepius-coeus":"0.10.1"}'
+      cohort-json: '{"asclepius":"0.10.3","asclepius-coeus":"0.10.2"}'

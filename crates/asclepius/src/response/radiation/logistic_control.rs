@@ -3,7 +3,8 @@ use eunomia::{NumericElement, RealField};
 
 use crate::{
     BiologicalResponse,
-    value::{Gamma50, InvalidValue, Probability, ResponseError},
+    response::log_ratio::log_ratio,
+    value::{Gamma50, InvalidValue, Probability, ResponseError, ValueKind},
 };
 
 use super::validation;
@@ -18,6 +19,15 @@ use super::validation;
 /// `0 <= TCP <= 1`. At `D = D50`, the ratio is one and `TCP = 1/2`.
 /// Differentiating for `D > 0` gives a positive derivative, so TCP is monotone
 /// increasing in dose.
+///
+/// # Numerics
+///
+/// Evaluation shares the Sterbenz-guarded log-space logistic kernel with
+/// [`Hill`](crate::response::pharmacology::Hill), returning `0.5` directly at
+/// `D = D50` and associating `4 * (gamma50 * ln(lo / hi))` so extreme ratios
+/// and `gamma50 > T::MAX / 4` cannot overflow into `NaN`. A strictly positive
+/// control probability that rounds to zero is reported as
+/// [`ResponseError::UnresolvedPositive`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LogisticControlProbability<T> {
     midpoint: AbsorbedDose<T>,
@@ -101,9 +111,25 @@ impl<T: RealField> BiologicalResponse<T> for LogisticControlProbability<T> {
         if dose == zero {
             return Ok(Probability::from_validated(zero));
         }
+        let midpoint = *self.midpoint.as_base();
         let one = <T as NumericElement>::ONE;
+        if dose == midpoint {
+            return Ok(Probability::from_validated(one / (one + one)));
+        }
         let four = T::from_f64(4.0);
-        let ratio = (*self.midpoint.as_base() / dose).powf(four * self.gamma50.get());
-        Probability::new((one + ratio).recip()).map_err(ResponseError::from)
+        let gamma50 = self.gamma50.get();
+        let probability = if dose < midpoint {
+            let relative = (four * (gamma50 * log_ratio(dose, midpoint))).exp();
+            relative / (one + relative)
+        } else {
+            let relative = (four * (gamma50 * log_ratio(midpoint, dose))).exp();
+            (one + relative).recip()
+        };
+        if probability == zero {
+            return Err(ResponseError::UnresolvedPositive {
+                kind: ValueKind::Probability,
+            });
+        }
+        Ok(Probability::from_validated(probability))
     }
 }

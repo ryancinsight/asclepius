@@ -2,7 +2,7 @@ use aequitas::systems::si::{
     quantities::{Dimensionless, ThermodynamicTemperature, Time},
     units::{DegreeCelsius, Kelvin},
 };
-use eunomia::{RealField, UnitScalar};
+use eunomia::{NumericElement, RealField, UnitScalar};
 
 use crate::{
     BiologicalResponse,
@@ -179,10 +179,8 @@ impl<T: RealField + UnitScalar> Cem43<T> {
         integration::cumulative_into(self, history, output)
     }
 
-    // Keep one transcendental rate body per scalar across the iterator
-    // specializations. Inlining this boundary regresses binary64 throughput.
-    #[inline(never)]
-    fn rate_validated(&self, temperature: ThermodynamicTemperature<T>) -> Dimensionless<T> {
+    #[inline]
+    fn factor_and_exponent(&self, temperature: ThermodynamicTemperature<T>) -> (T, T) {
         let factor = if temperature >= self.reference {
             self.at_or_above.get()
         } else {
@@ -192,7 +190,30 @@ impl<T: RealField + UnitScalar> Cem43<T> {
         // kelvin, which is the same number of degrees Celsius. `Kelvin` on a
         // difference does not apply the ice-point offset.
         let exponent = (self.reference - temperature).in_unit::<Kelvin>();
+        (factor, exponent)
+    }
+
+    // Keep one transcendental rate body per scalar across the iterator
+    // specializations. Inlining this boundary regresses binary64 throughput.
+    #[inline(never)]
+    fn rate_validated(&self, temperature: ThermodynamicTemperature<T>) -> Dimensionless<T> {
+        let (factor, exponent) = self.factor_and_exponent(temperature);
         Dimensionless::from_base(factor.powf(exponent))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn increment_log_space(
+        &self,
+        temperature: ThermodynamicTemperature<T>,
+        step: Time<T>,
+        rate: Dimensionless<T>,
+    ) -> T {
+        let (factor, exponent) = self.factor_and_exponent(temperature);
+        if factor == <T as NumericElement>::ONE {
+            return (step * rate).into_base();
+        }
+        (step.into_base().ln() + exponent * factor.ln()).exp()
     }
 }
 
@@ -203,7 +224,12 @@ impl<T: RealField + UnitScalar> ThermalIncrement<T> for Cem43<T> {
 
     #[inline]
     fn increment_at(&self, temperature: ThermodynamicTemperature<T>, step: Time<T>) -> T {
-        (step * self.rate_validated(temperature)).into_base()
+        let rate = self.rate_validated(temperature);
+        let rate_value = rate.into_base();
+        if !rate_value.is_finite() || rate_value < T::MIN_POSITIVE {
+            return self.increment_log_space(temperature, step, rate);
+        }
+        (step * rate).into_base()
     }
 
     #[inline]
