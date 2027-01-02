@@ -163,3 +163,24 @@ fn normalization_routes_agree_with_the_independent_two_dose_mean() {
         }
     });
 }
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn evaluate_mapped_rejects_observations_longer_than_u32_max() {
+    use asclepius::response::radiation::ScalarDoseMath;
+
+    let length = usize::try_from(u64::from(u32::MAX) + 1).expect("fits in 64-bit usize");
+    // Zero-sized element vector allocates no heap memory and sets length in O(1).
+    let too_long = vec![(); length];
+    let law = GeneralizedEquivalentUniformDose::new(VolumeEffect::new(1.0_f64).expect("non-zero"));
+    let error = law
+        .evaluate_mapped(&too_long, |()| AbsorbedDose::from_base(1.0), ScalarDoseMath)
+        .expect_err("exceeds u32::MAX");
+    assert_eq!(
+        error,
+        ResponseError::ObservationTooLong {
+            length,
+            maximum: u32::MAX,
+        }
+    );
+}
