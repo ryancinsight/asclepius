@@ -2,7 +2,7 @@
 
 use eunomia::{NumericElement, RealField};
 
-use crate::summation::{BlockedSum, compensated_sum};
+use crate::{response::log_ratio::log_ratio_with, summation::{BlockedSum, compensated_sum}};
 
 use super::{DoseMath, arithmetic::use_rounded_ratio, evaluation::Normalization};
 
@@ -59,9 +59,9 @@ fn oriented<T: RealField, D, M: DoseMath<T>, const INVERSE: bool>(
     // when quotient rounding would change their large-exponent weights.
     let oriented_log = |dose| {
         if INVERSE {
-            log_ratio::<T, M>(scale, dose)
+            log_ratio_with::<T, M>(scale, dose)
         } else {
-            log_ratio::<T, M>(dose, scale)
+            log_ratio_with::<T, M>(dose, scale)
         }
     };
 
@@ -147,24 +147,6 @@ fn oriented<T: RealField, D, M: DoseMath<T>, const INVERSE: bool>(
         rescale_exp::<T, M>(scale, shift),
         Normalization { log_mean, shift },
     )
-}
-
-#[inline]
-pub(super) fn log_ratio<T: RealField, M: DoseMath<T>>(numerator: T, denominator: T) -> T {
-    let half = T::from_f64(0.5);
-    if numerator >= denominator * half && denominator >= numerator * half {
-        // Sterbenz subtraction retains adjacent doses even if their quotient
-        // rounds to one. The logarithm sees the displacement directly.
-        return M::ln_1p((numerator - denominator) / denominator);
-    }
-    let ratio = numerator / denominator;
-    if ratio >= T::EPSILON && ratio.is_finite() {
-        M::ln(ratio)
-    } else {
-        // In this range the logarithms are separated and their difference
-        // survives even if the quotient underflows or overflows.
-        M::ln(numerator) - M::ln(denominator)
-    }
 }
 
 fn rescale_exp<T: RealField, M: DoseMath<T>>(scale: T, shift: T) -> T {

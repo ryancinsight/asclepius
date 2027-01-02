@@ -3,7 +3,9 @@ use core::marker::PhantomData;
 use aequitas::systems::si::quantities::AbsorbedDose;
 use eunomia::{NumericElement, RealField};
 
-use super::{DoseMath, ScalarDoseMath, arithmetic::use_rounded_ratio, normalization::log_ratio};
+use crate::response::log_ratio::log_ratio_with;
+
+use super::{DoseMath, ScalarDoseMath, arithmetic::use_rounded_ratio};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Normalization<T> {
@@ -99,7 +101,7 @@ impl<T: RealField, M: DoseMath<T>> EquivalentDoseEvaluation<T, M> {
             }
         }
 
-        let log_sample = log_ratio::<T, M>(sample, self.scale);
+        let log_sample = log_ratio_with::<T, M>(sample, self.scale);
         let offset = self.normalization.shift - self.normalization.log_mean;
         let log_derivative = (self.exponent - one).scalar_fmadd(log_sample, offset);
         let unscaled = M::exp(log_derivative);
